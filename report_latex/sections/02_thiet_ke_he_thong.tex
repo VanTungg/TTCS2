@@ -122,7 +122,7 @@ Toàn bộ thiết kế gồm \textbf{17 module Verilog} tổng hợp được t
 \texttt{async\_fifo} & Dual-clock & Bộ đệm BRAM hai cổng độc lập ($2048\times 10$\,b RX, $2048\times 9$\,b TX) dùng con trỏ mã Gray \\
 \texttt{eth\_rx\_parser} & 100\,MHz & Giải mã Ethernet II / ARP / IPv4 / ICMP / UDP, kiểm tra IP checksum và thả gói phân mảnh \\
 \texttt{arp\_responder} & 100\,MHz & Chốt yêu cầu ARP Request hợp lệ và phát yêu cầu gửi ARP Reply \\
-\texttt{icmp\_responder} & 100\,MHz & Bộ đệm 256\,B (Distributed RAM) cho ID+Seq+Payload và tính checksum ICMP (RFC 1071) \\
+\texttt{icmp\_responder} & 100\,MHz & Bộ đệm 256\,B (Distributed RAM) cho ID+Seq+Payload và tính checksum ICMP (RFC 1071 \cite{rfc1071}) \\
 \texttt{udp\_echo\_engine} & 100\,MHz & Bộ đệm 512\,B (Distributed RAM) phục vụ máy chủ Raw UDP Echo cổng 5006 \\
 \texttt{eth\_tx\_builder} & 100\,MHz & Bộ phân xử 4 kênh phát, đường ống 4 tầng tính IPv4 checksum, tăng bộ đếm khung Gray \\
 \texttt{motor\_proto\_engine} & 100\,MHz & Codec cổng 5005: đệm 16\,B, kiểm tra CRC-16/lỗi/trùng \texttt{seq}, đóng gói ACK 20\,B \\
@@ -283,6 +283,15 @@ Thuật toán~\ref{alg:safety} tóm tắt thứ tự ưu tiên bảo vệ theo t
 \subsection{Bộ ghi nhật ký trạng thái UART (\texttt{uart\_status\_tx})}
 
 Khối \texttt{uart\_status\_tx} hiện thực chuẩn UART 8N1 tốc độ 115.200\,bps (\texttt{CLKS\_PER\_BIT = 868}, sai số baud chỉ 0,006\,\% ở 100\,MHz) bằng một ROM tổ hợp \texttt{msg\_char} và FSM 4 trạng thái (\texttt{U\_IDLE}, \texttt{U\_START}, \texttt{U\_DATA}, \texttt{U\_STOP}). Năm cờ sự kiện (\texttt{pend\_boot}, cạnh lên \texttt{phy\_link\_up}, \texttt{ev\_wdt\_trip}, \texttt{ev\_wdt\_clr}, \texttt{ev\_btn\_estop}) kích hoạt lần lượt 5 bản tin ngắn gọn giúp người vận hành chẩn đoán trực tiếp trạng thái mạch qua cổng USB-UART.
+
+\subsection{Kiến trúc phần mềm điều khiển và kiểm chứng phía PC}
+
+Phía máy tính điều khiển trong thư mục \nolinkurl{pc_client/} gồm ba mô-đun Python phối hợp khép kín với kiến trúc phần cứng trên kit:
+\begin{itemize}
+  \item \textbf{\texttt{protocol.py}:} Định nghĩa hai lớp \texttt{CommandPacket} (16\,B) và \texttt{AckPacket} (20\,B) dùng \texttt{struct} Big-Endian cùng hàm \texttt{crc16\_ccitt} (\texttt{0x1021}, \texttt{0xFFFF}) khớp từng bit với \texttt{rtl/crc16\_ccitt.v}, kèm hàm giải mã trạng thái \texttt{hw\_status}.
+  \item \textbf{\texttt{hw\_verify.py}:} Chương trình kiểm thử tự động từ dòng lệnh (Stage A--E, 21 phép kiểm tra: Raw Echo 5006, 7 mã lỗi giao thức, lọc trùng \texttt{seq}, đảo chiều 150\,ms, chốt/xóa lỗi Watchdog) và đo phân bố RTT trên 200 gói liên tiếp bằng \texttt{time.perf\_counter()}.
+  \item \textbf{\texttt{motor\_client\_gui.py}:} Cung cấp lớp \texttt{MotorUDPClient} an toàn luồng (\texttt{threading.Lock}, đánh số \texttt{seq} tuần tự) cùng giao diện Tkinter và biểu đồ Matplotlib theo thời gian thực để điều khiển tốc độ, bật/tắt Heartbeat định kỳ và ghi nhật ký phiên đo.
+\end{itemize}
 
 \subsection{Phân tích ngân sách độ trễ và chiến lược Reset}
 

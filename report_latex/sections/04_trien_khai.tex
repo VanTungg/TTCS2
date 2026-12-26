@@ -5,7 +5,45 @@
 
 \subsection{Đấu nối phần cứng và gán chân trên Arty A7-35T}
 
-Board Digilent Arty A7-35T kết nối với module cầu H L298N qua cổng \texttt{Pmod JA} (\texttt{JA1..JA3} cấp cho \texttt{ENA}, \texttt{IN1}, \texttt{IN2}; \texttt{JA4} ra LED báo lỗi WDT ngoài), cấp nguồn động cơ qua mạch hạ áp LM2596, tháo jumper \texttt{ENA} trên L298N để điều tốc bằng PWM 20\,kHz và nối chung GND giữa Arty A7, L298N và nguồn. Toàn bộ 31 chân vật lý sử dụng chuẩn \texttt{LVCMOS33} trong \nolinkurl{constrs/arty_a7_35t_rtl.xdc} (Bảng~\ref{tab:pinmap} và Hình~\ref{fig:vivado_io_sched}b).
+Board Digilent Arty A7-35T kết nối với module cầu H L298N qua cổng \texttt{Pmod JA} (\texttt{JA1..JA3} cấp cho \texttt{ENA}, \texttt{IN1}, \texttt{IN2}; \texttt{JA4} ra LED báo lỗi WDT ngoài), cấp nguồn động cơ qua mạch hạ áp LM2596, tháo jumper \texttt{ENA} trên L298N để điều tốc bằng PWM 20\,kHz và nối chung GND giữa Arty A7, L298N và nguồn (Hình~\ref{fig:hw_wiring}). Toàn bộ 31 chân vật lý sử dụng chuẩn \texttt{LVCMOS33} trong \nolinkurl{constrs/arty_a7_35t_rtl.xdc} (Bảng~\ref{tab:pinmap} và Hình~\ref{fig:vivado_io_sched}b).
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  box/.style={draw=black, rounded corners=2pt, align=center, inner sep=5pt, fill=white, thick},
+  blk/.style={box, fill=black!4},
+  pwr/.style={box, dashed, fill=black!8},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1.2pt}
+]
+  \node[box, minimum width=3.4cm, minimum height=2.7cm] (pc) at (0,0) {\textbf{Máy tính (PC)}\\IP: \texttt{192.168.1.100}\\Subnet: \texttt{255.255.255.0}\\\texttt{hw\_verify / GUI}\\Tera Term (UART)};
+  \node[blk, minimum width=4.2cm, minimum height=2.9cm] (fpga) at (7.3,0) {\textbf{Kit Arty A7-35T}\\(\texttt{xc7a35ticsg324-1L})\\PHY DP83848J (RJ45)\\IP: \texttt{192.168.1.10}\\Pmod JA (\texttt{JA1..JA4, GND})};
+  \node[blk, minimum width=3.8cm, minimum height=2.9cm] (l298) at (16.1,0) {\textbf{Module cầu H L298N}\\Đã tháo jumper \texttt{ENA}\\\texttt{ENA}, \texttt{IN1}, \texttt{IN2}\\Ngõ ra \texttt{OUT1/OUT2}\\Chung \texttt{GND} logic--lực};
+  \node[box, minimum width=2.8cm, minimum height=1.8cm] (motor) at (21.2,0) {\textbf{Động cơ DC}\\giảm tốc\\(\texttt{OUT1}, \texttt{OUT2})};
+  \node[pwr, minimum width=3.8cm, minimum height=1.05cm] (supply) at (16.1,-3.0) {\textbf{Nguồn DC + LM2596}\\Cấp lực \texttt{+12V} \& \texttt{GND chung}};
+  \node[box, minimum width=3.2cm, minimum height=0.95cm] (wdtled) at (7.3,-3.0) {\textbf{LED WDT ngoài}\\(\texttt{JA4 / D12})};
+
+  \draw[<->, thick] ([yshift=6mm]pc.east) -- node[above=1.5pt,lbl]{RJ45 LAN (MII 100M)} ([yshift=6mm]fpga.west);
+  \draw[<->, thick] ([yshift=-6mm]pc.east) -- node[below=1.5pt,lbl]{Micro-USB (JTAG/UART)} ([yshift=-6mm]fpga.west);
+
+  \draw[->, thick] ([yshift=10.5mm]fpga.east) -- node[above=1pt,lbl]{\texttt{JA1 (G13) $\rightarrow$ ENA (PWM 20\,kHz)}} ([yshift=10.5mm]l298.west);
+  \draw[->, thick] ([yshift=3.5mm]fpga.east) -- node[above=1pt,lbl]{\texttt{JA2 (B11) $\rightarrow$ IN1}} ([yshift=3.5mm]l298.west);
+  \draw[->, thick] ([yshift=-3.5mm]fpga.east) -- node[above=1pt,lbl]{\texttt{JA3 (A11) $\rightarrow$ IN2}} ([yshift=-3.5mm]l298.west);
+  \draw[thick] ([yshift=-10.5mm]fpga.east) -- node[below=1pt,lbl]{\texttt{GND Pmod $\leftrightarrow$ GND chung}} ([yshift=-10.5mm]l298.west);
+
+  \draw[->, very thick] ([yshift=5mm]l298.east) -- node[above=1.5pt,lbl]{\texttt{OUT1}} ([yshift=5mm]motor.west);
+  \draw[->, very thick] ([yshift=-5mm]l298.east) -- node[below=1.5pt,lbl]{\texttt{OUT2}} ([yshift=-5mm]motor.west);
+
+  \draw[->, thick] ([xshift=-7mm]supply.north) -- node[left=2pt,lbl]{\texttt{+12V}} ([xshift=-7mm]l298.south);
+  \draw[thick] ([xshift=7mm]supply.north) -- node[right=2pt,lbl]{\texttt{GND}} ([xshift=7mm]l298.south);
+  \draw[->, thick] (fpga.south) -- node[right=2pt,lbl]{\texttt{wdt\_fault\_led}} (wdtled.north);
+\end{tikzpicture}%
+}
+\caption{Sơ đồ đấu nối phần cứng tổng thể giữa PC, kit Arty A7-35T, L298N và động cơ DC}
+\label{fig:hw_wiring}
+\end{figure}
 
 \begin{table}[H]
 \centering
@@ -59,7 +97,7 @@ Slice Registers & 2.623 & 41.600 & 6,31\,\% & 100\,\% Flip-Flop, 0 Latch \\
 Block RAM Tile & 1,5 & 50 & 3,00\,\% & 1 \texttt{RAMB36E1} (\texttt{u\_rx\_fifo}) + 1 \texttt{RAMB18E1} (\texttt{u\_tx\_fifo}) \\
 DSP48E1 & 1 & 90 & 1,11\,\% & Bộ nhân tính ngưỡng Watchdog trong \texttt{u\_motor\_safety} \\
 Bonded IOB & 31 & 210 & 14,76\,\% & 6 \texttt{ILOGIC} + 6 \texttt{OLOGIC} (gồm 1 \texttt{ODDR} cho \texttt{eth\_ref\_clk}) \\
-Clocking (MMCM / BUFG) & 1 / 5 & 5 / 32 & 20,00 / 15,63\,\% & 1 \texttt{MMCME2\_ADV} sinh 100/25\,MHz + 5 mạng xung \texttt{BUFG} \\
+Clocking (MMCM / BUFG) & 1 / 5 & 5 / 32 & 20,00 / 15,63\,\% & 1 \texttt{MMCME2\_ADV} (ánh xạ từ \texttt{MMCME2\_BASE}) sinh 100/25\,MHz + 5 mạng xung \texttt{BUFG} \\
 Tổng công suất chip & 0,190\,W & --- & --- & Động 0,128\,W, Tĩnh 0,062\,W, nhiệt độ $T_j = 25,9\,^\circ$C \\
 Định thời tĩnh (8.688 đường) & Đạt & --- & 0 lỗi & WNS = $+0,944$\,ns, WHS = $+0,059$\,ns, WPWS = $+3,000$\,ns \\
 \bottomrule
@@ -198,7 +236,7 @@ Sau khi thiết lập IP tĩnh PC là \texttt{192.168.1.100 / 255.255.255.0} (H�
 
 \subsection{Thực nghiệm trên giao diện PC GUI, kit FPGA và máy hiện sóng}
 
-Bảng~\ref{tab:ops_test} và các Hình~\ref{fig:gui_test}--\ref{fig:kit_scope} tổng hợp kết quả thực nghiệm trực tiếp qua \texttt{motor\_client\_gui.py}, quan sát LED vật lý trên kit Arty A7-35T và đo dạng sóng PWM 20\,kHz bằng máy hiện sóng tại chân \texttt{JA1 (G13)}. Trong mọi kịch bản đo kiểm, tỉ lệ mất gói đều duy trì ở mức 0,0\,\% với RTT hiển thị trên GUI trung bình 1,18--1,23\,ms\footnote{RTT đo trên giao diện GUI cao hơn khoảng 1\,ms so với kết quả đo thô từ \texttt{hw\_verify.py} (0,127\,ms) do chi phí vẽ lại đồ thị thời gian thực của Matplotlib và vòng lặp sự kiện Tkinter trên Windows.}.
+Bảng~\ref{tab:ops_test} và các Hình~\ref{fig:gui_test}--\ref{fig:scope_pwm} tổng hợp kết quả thực nghiệm trực tiếp qua \texttt{motor\_client\_gui.py}, quan sát LED vật lý trên kit Arty A7-35T và đo dạng sóng PWM 20\,kHz bằng máy hiện sóng tại chân \texttt{JA1 (G13)}. Trong mọi kịch bản đo kiểm, tỉ lệ mất gói đều duy trì ở mức 0,0\,\% với RTT hiển thị trên GUI trung bình 1,18--1,23\,ms\footnote{RTT đo trên giao diện GUI cao hơn khoảng 1\,ms so với kết quả đo thô từ \texttt{hw\_verify.py} (0,127\,ms) do chi phí vẽ lại đồ thị thời gian thực của Matplotlib và vòng lặp sự kiện Tkinter trên Windows.}.
 
 \begin{table}[H]
 \centering
@@ -252,49 +290,54 @@ Nhấn nút cứng \texttt{BTN0} & Động cơ ngắt tức thời, \texttt{LD4.
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}[t]{0.238\textwidth}
+\begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{30_hw_kit_fwd_ld4_ld5.jpg}
-  \caption{FWD (\texttt{LD4+LD5})}
+  \caption{Quay thuận FWD (\texttt{LD4+LD5} sáng)}
 \end{subfigure}
 \hfill
-\begin{subfigure}[t]{0.238\textwidth}
+\begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{31_hw_kit_rev_ld4_ld6.jpg}
-  \caption{REV (\texttt{LD4+LD6})}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.238\textwidth}
-  \centering
-  \imgbox[\textwidth]{32_hw_kit_wdt_fault_ld7.jpg}
-  \caption{WDT Fault (\texttt{LD7})}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.238\textwidth}
-  \centering
-  \imgbox[\textwidth]{33_hw_kit_stop_estop_all_off.jpg}
-  \caption{STOP / E-Stop}
+  \caption{Quay nghịch REV (\texttt{LD4+LD6} sáng)}
 \end{subfigure}
 \\[6pt]
-\begin{subfigure}[t]{0.318\textwidth}
+\begin{subfigure}[t]{0.485\textwidth}
+  \centering
+  \imgbox[\textwidth]{32_hw_kit_wdt_fault_ld7.jpg}
+  \caption{Chốt lỗi Watchdog (\texttt{LD7} sáng đỏ)}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.485\textwidth}
+  \centering
+  \imgbox[\textwidth]{33_hw_kit_stop_estop_all_off.jpg}
+  \caption{Dừng động cơ / E-Stop (\texttt{LD4..LD7} tắt)}
+\end{subfigure}
+\caption{Ảnh thực nghiệm trạng thái LED và động cơ trên kit Arty A7-35T + L298N (đèn \texttt{LD0\_G} xanh lá)}
+\label{fig:kit_hw}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{34_scope_pwm_20khz_25pct.jpg}
-  \caption{Scope PWM 20\,kHz (25\,\%)}
+  \caption{Dạng sóng PWM 20\,kHz tại duty 25\,\%}
 \end{subfigure}
 \hfill
-\begin{subfigure}[t]{0.318\textwidth}
+\begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{35_scope_pwm_20khz_50pct.jpg}
-  \caption{Scope PWM 20\,kHz (50\,\%)}
+  \caption{Dạng sóng PWM 20\,kHz tại duty 50\,\%}
 \end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.318\textwidth}
+\\[6pt]
+\begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{36_scope_pwm_20khz_75pct.jpg}
-  \caption{Scope PWM 20\,kHz (75\,\%)}
+  \caption{Dạng sóng PWM 20\,kHz tại duty 75\,\%}
 \end{subfigure}
-\caption{Ảnh thực nghiệm kit Arty A7-35T + L298N (đèn \texttt{LD0\_G} xanh lá) và dạng sóng PWM 20\,kHz đo bằng Oscilloscope}
-\label{fig:kit_scope}
+\caption{Dạng sóng xung PWM 20\,kHz đo thực tế trên chân \texttt{JA1 (G13)} bằng máy hiện sóng}
+\label{fig:scope_pwm}
 \end{figure}
 
 \subsection{Kinh nghiệm gỡ lỗi trong thực nghiệm}

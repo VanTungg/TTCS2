@@ -12,6 +12,24 @@ Trong các ứng dụng điều khiển cơ cấu chấp hành từ xa qua mạn
   \item \textbf{Kiến trúc gọn nhẹ, triển khai linh hoạt:} Phân tách rõ các khối chức năng và miền xung nhịp, chỉ sử dụng khoảng 10,20\,\% tài nguyên LUT, 1,5 Block RAM Tile trên Artix-7 35T với tổng công suất 0,190\,W và vận hành ngay sau khi nạp tệp bitstream \texttt{.bit}.
 \end{itemize}
 
+Bảng~\ref{tab:arch_compare} đối chiếu ba hướng tiếp cận phổ biến để làm rõ cơ sở lựa chọn kiến trúc thiết kế cho hệ thống điều khiển thời gian thực qua Ethernet.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{3.5cm}XXX@{}}
+\toprule
+\textbf{Tiêu chí so sánh} & \textbf{Vi điều khiển + IC Ethernet rời (W5500/ENC28J60)} & \textbf{Vi xử lý mềm trên FPGA + ngăn xếp TCP/IP phần mềm} & \textbf{Mạch phần cứng số (RTL) trực tiếp trên FPGA} \\
+\midrule
+Độ trễ \& tính xác định & Trung bình (phụ thuộc bus SPI và ngắt phần mềm) & Trung bình--cao (chịu trễ ngắt CPU, sao chép bộ đệm) & Rất thấp ($\sim 12{,}6\,\mu$s), xác định theo từng chu kỳ xung nhịp \\
+Tài nguyên \& bộ nhớ ngoài & Tốn ít phần cứng nhưng khó mở rộng xử lý song song & Thường cần bộ nhớ ngoài (DDR3/SRAM) cho hệ điều hành/lwIP & Gọn nhẹ ($\sim 10{,}2\,\%$ LUT, 1,5\,BRAM), không cần RAM ngoài \\
+Cơ chế bảo vệ tức thời & Phải cấu hình timer/ngắt phần mềm riêng lẻ & Tách biệt hoặc phụ thuộc chu kỳ vòng lặp phần mềm & Bảo vệ nối dây cứng trực tiếp (E-Stop, WDT, dead-time 2,0\,$\mu$s) \\
+\bottomrule
+\end{tabularx}
+\caption{Bảng so sánh các hướng tiếp cận kiến trúc điều khiển động cơ qua Ethernet}
+\label{tab:arch_compare}
+\end{table}
+
 \subsection{Giao tiếp Ethernet MII 100BASE-TX và PHY TI DP83848J}
 
 Trên board Digilent Arty A7-35T \cite{arty}, FPGA kết nối trực tiếp với chip thu phát lớp vật lý TI DP83848J \cite{dp83848} theo chuẩn \textbf{MII (Media Independent Interface)} của IEEE 802.3 \cite{ieee8023}:
@@ -29,14 +47,14 @@ Hệ thống hiện thực đúng tập giao thức cần thiết cho truyền t
 \begin{enumerate}
   \item \textbf{Ethernet II (14\,byte):} Gồm \texttt{DstMAC} (6\,B), \texttt{SrcMAC} (6\,B) và \texttt{EtherType} (2\,B). Bộ lọc chỉ chấp nhận khung gửi tới \texttt{OUR\_MAC} hoặc Broadcast (\texttt{FF:FF:FF:FF:FF:FF}) với \texttt{EtherType = 0x0806} (ARP) hoặc \texttt{0x0800} (IPv4) \cite{ieee8023}.
   \item \textbf{ARP (RFC 826, 28\,byte):} Nhận yêu cầu ARP Request (\texttt{HTYPE=1}, \texttt{PTYPE=0x0800}, \texttt{HLEN=6}, \texttt{PLEN=4}, \texttt{OPER=1}) có trường \texttt{TPA} trùng \texttt{192.168.1.10}, phản hồi ARP Reply (\texttt{OPER=2}) ánh xạ sang MAC \texttt{00:0A:35:00:01:02} \cite{rfc826}.
-  \item \textbf{IPv4 (RFC 791, 20\,byte):} Xác thực \texttt{Ver/IHL = 0x45} (không có trường Options), tổng độ dài $\le 1.500\text{\,B}$, cờ phân mảnh bằng 0 (\texttt{MF = 0}, \texttt{FragOff = 0} nhằm loại bỏ gói phân mảnh), địa chỉ đích trùng \texttt{OUR\_IP} và tổng bù một 16-bit trên 10 từ đầu (RFC 1071) bằng \texttt{0xFFFF} \cite{rfc791}.
+  \item \textbf{IPv4 (RFC 791, 20\,byte):} Xác thực \texttt{Ver/IHL = 0x45} (không có trường Options), tổng độ dài $\le 1.500\text{\,B}$, cờ phân mảnh bằng 0 (\texttt{MF = 0}, \texttt{FragOff = 0} nhằm loại bỏ gói phân mảnh), địa chỉ đích trùng \texttt{OUR\_IP} và tổng bù một 16-bit trên 10 từ đầu (RFC 1071 \cite{rfc1071}) bằng \texttt{0xFFFF} \cite{rfc791}.
   \item \textbf{ICMP Echo (RFC 792):} Hỗ trợ kiểm tra kết nối \texttt{ping}: nhận gói \texttt{Type = 8, Code = 0}, lưu tối đa 256\,byte phần thân (Identifier, Sequence, Payload), đổi sang \texttt{Type = 0} và tính lại checksum ICMP \cite{rfc792}.
   \item \textbf{UDP (RFC 768, header 8\,byte):} Phân tuyến theo cổng đích: cổng 5005 cho giao thức điều khiển động cơ và cổng 5006 cho Raw UDP Echo. Ở chiều phát từ FPGA, trường UDP Checksum đặt \texttt{0x0000}\footnote{Trong IPv4, RFC 768 quy định giá trị \texttt{0x0000} là tùy chọn hợp lệ biểu thị phía phát không dùng UDP Checksum; tính toàn vẹn dữ liệu điều khiển đã được bảo vệ ở tầng ứng dụng (CRC-16/CCITT-FALSE) và tầng liên kết (CRC-32).} \cite{rfc768}, giúp loại bỏ nhu cầu duyệt hai lượt qua payload và tối thiểu hóa độ trễ.
 \end{enumerate}
 
 \subsection{Giao thức điều khiển nhị phân cổng 5005}
 
-Khung lệnh từ PC gửi xuống FPGA cố định 16\,byte (\texttt{magic = 0x4D43}, ký tự ASCII ``MC'', \texttt{version = 0x01}) và khung phản hồi ACK từ FPGA gửi về PC cố định 20\,byte (\texttt{magic = 0x4D41}, ký tự ``MA'', \texttt{version = 0x01}). Hai byte cuối mỗi gói là mã kiểm tra \textbf{CRC-16/CCITT-FALSE} tính MSB-first theo đa thức \texttt{0x1021} với giá trị khởi tạo \texttt{0xFFFF} (vector chuẩn \texttt{"123456789"} cho kết quả \texttt{0x29B1}). Mọi gói đến được thẩm định theo thứ tự ưu tiên chặt chẽ: chiều dài (16\,B) $\rightarrow$ magic $\rightarrow$ version $\rightarrow$ CRC-16 $\rightarrow$ mã lệnh (7 lệnh \texttt{0x01..0x07}) $\rightarrow$ miền tham số (\texttt{dir} $\le 2$, \texttt{duty} $\le 100$, \texttt{wdt\_ms} $\in [50, 10.000]$) $\rightarrow$ chống trùng số thứ tự \texttt{seq} (bỏ qua nếu bật cờ \texttt{ALLOW\_DUP = flags[1]}) $\rightarrow$ kiểm tra khóa lỗi Watchdog.
+Khung lệnh từ PC gửi xuống FPGA cố định 16\,byte (\texttt{magic = 0x4D43}, ký tự ASCII ``MC'', \texttt{version = 0x01}) và khung phản hồi ACK từ FPGA gửi về PC cố định 20\,byte (\texttt{magic = 0x4D41}, ký tự ``MA'', \texttt{version = 0x01}; chi tiết cấu trúc từng trường xem Bảng~\ref{tab:proto_cmd} và Bảng~\ref{tab:proto_ack} tại Phụ lục A). Hai byte cuối mỗi gói là mã kiểm tra \textbf{CRC-16/CCITT-FALSE} tính MSB-first theo đa thức \texttt{0x1021} với giá trị khởi tạo \texttt{0xFFFF} (vector chuẩn \texttt{"123456789"} cho kết quả \texttt{0x29B1}). Mọi gói đến được thẩm định theo thứ tự ưu tiên chặt chẽ: chiều dài (16\,B) $\rightarrow$ magic $\rightarrow$ version $\rightarrow$ CRC-16 $\rightarrow$ mã lệnh (7 lệnh \texttt{0x01..0x07}) $\rightarrow$ miền tham số (\texttt{dir} $\le 2$, \texttt{duty} $\le 100$, \texttt{wdt\_ms} $\in [50, 10.000]$) $\rightarrow$ chống trùng số thứ tự \texttt{seq} (bỏ qua nếu bật cờ \texttt{ALLOW\_DUP = flags[1]}) $\rightarrow$ kiểm tra khóa lỗi Watchdog.
 
 \subsection{Điều chế PWM \texorpdfstring{20\,kHz}{20 kHz}, cầu H L298N và cơ chế an toàn}
 
@@ -58,7 +76,7 @@ Ba miền xung nhịp \texttt{clk\_sys} (100\,MHz từ MMCM), \texttt{eth\_mii\_
 \begin{itemize}
   \item \textbf{Con trỏ Gray mở rộng 1\,bit:} Với bộ nhớ sâu $2^{11} = 2.048$ ô (\texttt{ADDR\_WIDTH = 11}), con trỏ ghi và đọc có độ rộng 12\,bit (\texttt{[11:0]}), được mã hóa Gray $G = B \oplus (B \gg 1)$ trước khi qua 2 tầng flip-flop đồng bộ (\texttt{ASYNC\_REG = "TRUE"}). Do mỗi lần tăng con trỏ chỉ có duy nhất 1\,bit thay đổi, xác suất đọc sai con trỏ đa bit do \textit{metastability} bị loại bỏ hoàn toàn. Điều kiện rỗng là \texttt{rd\_ptr\_gray == wr\_ptr\_gray\_rd2}, còn điều kiện đầy kiểm tra hai bit MSB đảo nhau cùng các bit thấp bằng nhau:
   \begin{equation}
-    \texttt{\small wr\_full} = \bigl(\texttt{\small wr\_ptr\_gray} == \{\sim\texttt{\small rd\_ptr\_gray\_wr2}[11{:}10],\, \texttt{\small rd\_ptr\_gray\_wr2}[9{:}0]\}\bigr).
+    \texttt{\small wr\_full} = \bigl(\texttt{\small wr\_ptr\_gray} == \{\texttt{\small\textasciitilde rd\_ptr\_gray\_wr2}[11{:}10],\, \texttt{\small rd\_ptr\_gray\_wr2}[9{:}0]\}\bigr).
   \end{equation}
   \item \textbf{Chống hụt dữ liệu phát (TX underrun):} Bên cạnh FIFO byte, \texttt{eth\_tx\_builder} duy trì bộ đếm số khung đã ghi hoàn tất \texttt{frame\_wr\_bin} (6\,bit), chuyển sang mã Gray \texttt{frame\_wr\_gray\_sys} và đồng bộ sang miền \texttt{eth\_mii\_tx\_clk}. Khối \texttt{mii\_mac\_tx} chỉ bắt đầu phát khi \texttt{wr\_gray\_s2 != frame\_rd\_gray}, đảm bảo cả khung tin nằm trọn trong FIFO trước khi xuất Preamble.
   \item \textbf{Phân bổ tối ưu Xilinx 7-Series BRAM:} Dung lượng \texttt{u\_rx\_fifo} là $2.048 \times 10 = 20.480\text{\,bit}$ (vượt ngưỡng 18.432\,bit của một khối RAMB18 nên Vivado ánh xạ thành đúng 1\,\texttt{RAMB36E1}); trong khi \texttt{u\_tx\_fifo} có dung lượng $2.048 \times 9 = 18.432\text{\,bit}$ khớp chính xác 100\,\% dung lượng 1\,\texttt{RAMB18E1} (0,5 Tile), tổng cộng chỉ tiêu tốn 1,5 Block RAM Tile.

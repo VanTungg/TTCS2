@@ -31,7 +31,8 @@ Tài nguyên, công suất và đóng định thời & 2.121\,LUT (10,20\,\%), 1
   \item \textbf{Tham số mạng cố định lúc tổng hợp:} Địa chỉ MAC/IP (\texttt{00:0A:35:00:01:02}, \texttt{192.168.1.10}) và cổng 5005/5006 khai báo bằng \texttt{localparam}, chưa hỗ trợ DHCP hoặc cấu hình đổi IP động.
   \item \textbf{UDP TX Checksum đặt \texttt{0x0000}:} Dù hoàn toàn hợp lệ trong IPv4 theo RFC 768 \cite{rfc768} và giúp tối ưu độ trễ, một số tường lửa hoặc thiết bị trung gian cấu hình khắt khe có thể ưu tiên gói có UDP Checksum đầy đủ.
   \item \textbf{Điều khiển tốc độ vòng hở:} Hệ thống hiện đặt trực tiếp chu kỳ PWM 0--100\,\%, chưa tích hợp hồi tiếp encoder để bù tải bằng vòng kín PID.
-  \item \textbf{Cảnh báo tối ưu DRC mức thấp:} Khối \texttt{DSP48E1} và con trỏ BRAM trong \texttt{async\_fifo} còn cảnh báo thông tin \texttt{DPOP-1/2} và \texttt{REQP-1839/1840} (có thể triệt tiêu hoàn toàn bằng cách đặt giá trị reset về 0 cho tầng ống dẫn DSP và chuyển sang reset đồng bộ cho con trỏ BRAM).
+  \item \textbf{Cảnh báo tối ưu DRC mức thấp:} Khối \texttt{DSP48E1} và con trỏ BRAM trong \texttt{async\_fifo} còn cảnh báo thông tin \texttt{DPOP-1/2} và \texttt{REQP-1839/1840}. Trong phiên bản hiện tại, hai cảnh báo này được giữ nguyên để bảo toàn tính nhất quán tuyệt đối giữa mã nguồn RTL, các báo cáo Vivado và tệp bitstream đã kiểm chứng trên kit thật; chúng sẽ được triệt tiêu hoàn toàn ở phiên bản kế tiếp bằng cách đặt giá trị reset về 0 cho tầng ống dẫn DSP và chuyển sang reset đồng bộ cho con trỏ BRAM.
+  \item \textbf{Phạm vi đo kiểm máy hiện sóng:} Thiết bị đo thực tế mới ghi nhận dạng sóng đơn kênh xung PWM 20\,kHz tại chân \texttt{JA1}; hai quá trình chuyển tiếp 2\,$\mu$s dead-time và 150\,ms nghỉ đảo chiều giữa \texttt{IN1}/\texttt{IN2} hiện mới được kiểm chứng qua dạng sóng mô phỏng XSim và quan sát trên kit, sẽ được bổ sung đo chụp đồng thời đa kênh ở bước phát triển tiếp theo.
 \end{enumerate}
 
 \subsection{Hướng phát triển}
