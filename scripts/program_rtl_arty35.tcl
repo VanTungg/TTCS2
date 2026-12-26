@@ -17,11 +17,11 @@ if {[string trim $fpga_targets] eq ""} {
     exit 2
 }
 
-puts "=== Programming Pure-RTL FPGA Bitstream: $bit_file ==="
+puts "=== Programming FPGA Bitstream: $bit_file ==="
 targets -set -nocase -filter {name =~ "*xc7a35t*"}
 fpga -file $bit_file
 after 500
-puts "=== DONE! Pure-RTL Hardware Active Immediately (IP: 192.168.1.10, UDP: 5005/5006) ==="
+puts "=== DONE! FPGA Hardware Active (IP: 192.168.1.10, UDP: 5005/5006) ==="
 
 disconnect
 exit 0

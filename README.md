@@ -1,33 +1,52 @@
-# Hệ thống Điều khiển Động cơ DC qua Ethernet/UDP Thuần Phần Cứng (Pure RTL - TTCS_RTL)
+# Hệ thống Điều khiển Động cơ DC qua Giao thức UDP/Ethernet trên FPGA Arty A7-35T
 
-Dự án thiết kế **100% thuần phần cứng (Pure RTL Verilog)** trên board **Digilent Arty A7-35T (`xc7a35ticsg324-1L`)**, thực hiện đầy đủ chức năng tương đương hệ thống MicroBlaze SoC cũ nhưng **không dùng CPU (MicroBlaze), không dùng DDR3L/MIG và không dùng code C / lwIP**.
+Thiết kế và triển khai hệ thống điều khiển động cơ DC qua mạng Ethernet 100BASE-TX trên board **Digilent Arty A7-35T (`xc7a35ticsg324-1L`)**, giao tiếp công suất với module cầu H **L298N** qua cổng Pmod JA. Toàn bộ luồng thu phát MII, chuyển miền xung nhịp, ngăn xếp giao thức mạng, điều chế PWM và giám sát an toàn được mô tả bằng ngôn ngữ Verilog-2001.
 
-## Điểm nổi bật so với bản SoC MicroBlaze (`../TTCS`)
-- **Toàn bộ ngăn xếp Ethernet/ARP/IPv4/ICMP/UDP được viết bằng FSM phần cứng**: xử lý MII 100BASE-TX, kiểm tra/tạo FCS CRC-32, CDC Gray Async FIFO, trả lời ARP, trả lời ICMP Ping, Raw UDP Echo (cổng `5006`), và giải mã giao thức nhị phân CRC-16/CCITT-FALSE + ACK 20 byte (cổng `5005`).
-- **Chức năng an toàn & điều khiển động cơ tích hợp trong RTL**:
-  - PWM 20 kHz shadow-buffered (`0..100%`), dead-time phần cứng `2.0 µs`.
-  - FSM tự động ngắt nghỉ **150 ms** bảo vệ cầu H L298N khi đảo chiều trực tiếp `FWD <-> REV`.
-  - Hardware Watchdog tự ngắt khóa lỗi `LD7 + JA4` khi mất heartbeat.
-  - Nút dừng khẩn phần cứng cục bộ **`BTN0`** (`D9`) có chống dội 20 ms.
-  - Bộ giám sát `MDIO` hiển thị Link 100M (`LD0_G`), nháy báo nhận gói (`LD0_B`) và UART Logger 115200 bps thuần Verilog.
-- **Chỉ cần 1 file `.bit` duy nhất**: không cần Vitis hay nạp `.elf`; nạp xong là chạy tức thì.
+## Tính năng chính của hệ thống
+- **Giao tiếp Ethernet MII 100BASE-TX & MDIO:**
+  - `clk_rst_mgr`: Sinh xung `100,000 MHz` (`clk_sys`) và `25,000 MHz` (`eth_ref_clk` qua `ODDR`) từ thạch anh 100 MHz bằng `MMCME2_BASE`; đồng bộ nhả reset ở từng miền và giữ reset PHY `eth_mii_rst_n >= 20 ms`.
+  - `mdio_ctrl`: Giao tiếp MDIO Clause 22 (`MDC ≈ 1,56 MHz`), đọc định kỳ thanh ghi `BMSR` của chip PHY TI DP83848J để cập nhật cờ liên kết `phy_link_up` ra LED `LD0_G`.
+  - `mii_mac_rx` / `mii_mac_tx`: Thu phát nibble 25 MHz sử dụng thanh ghi `IOB`, tính và kiểm tra FCS CRC-32 (`0xEDB88320`, dư chuẩn `32'hDEBB20E3`), tự đệm khung `< 60 byte` và giữ khoảng cách liên khung `IFG = 24 chu kỳ`.
+- **Chuyển miền xung nhịp (CDC):**
+  - `async_fifo`: Hai bộ đệm FIFO bất đồng bộ dùng con trỏ mã Gray 12-bit (`2048 × 10 bit` cho RX trên 1 `RAMB36E1`, `2048 × 9 bit` cho TX trên 1 `RAMB18E1`) cùng bộ đếm khung Gray 6-bit chống thiếu dữ liệu phát.
+- **Ngăn xếp giao thức mạng (IP tĩnh `192.168.1.10`, MAC `00:0A:35:00:01:02`):**
+  - Hỗ trợ phân giải địa chỉ **ARP** (RFC 826), phản hồi **ICMP Echo / Ping** (RFC 792), **Raw UDP Echo** cổng `5006` (RFC 768) và từ chối gói IPv4 phân mảnh.
+  - `motor_proto_engine` (cổng UDP `5005`): Giải mã khung lệnh 16 byte (`0x4D43`), kiểm tra **CRC-16/CCITT-FALSE** (`0x1021`), lọc trùng số thứ tự `seq` và trả gói ACK 20 byte (`0x4D41`).
+- **Điều khiển PWM & bảo vệ an toàn phần cứng:**
+  - `motor_ctrl_core`: Điều chế **PWM 20 kHz** (5.000 chu kỳ ở 100 MHz, độ phân giải `1% = 50 chu kỳ`) cập nhật qua thanh ghi đệm cuối chu kỳ, kết hợp **dead-time 2,0 µs** bắt buộc trong FSM cầu H.
+  - `motor_safety_wrapper`: Tự động nghỉ bảo vệ **150 ms** khi đảo chiều trực tiếp `FWD <-> REV`, **Hardware Watchdog** (`50..10.000 ms`) tự ngắt và chốt lỗi `LD7 + JA4` khi mất nhịp giữ sống, cùng nút dừng khẩn cục bộ **`BTN0`** (`D9`, chống dội 20 ms).
+  - `uart_status_tx`: Bộ phát UART 8N1 tốc độ **115.200 bps** xuất tự động 5 thông điệp trạng thái (`Ready`, `Link UP`, `WDT FAULT STOP`, `WDT CLEARED`, `BTN ESTOP`).
+
+## Kết quả triển khai và kiểm chứng
+- **Tài nguyên & Định thời (Vivado v2025.2, `xc7a35ticsg324-1L`):** `2.121` LUT (`10,20%`), `2.623` FF (`6,31%`), `1,5` Block RAM (`3,00%`), `1` DSP48E1 (`1,11%`), `31` Bonded IOB (`14,76%`).
+- **Công suất & Timing:** Tổng công suất chip `0,190 W` ($T_j = 25,9\,^\circ\text{C}$); toàn bộ `8.688` đường định thời đạt chuẩn với `WNS = +0,944 ns`, `WHS = +0,059 ns`, `WPWS = +3,000 ns`, `0` lỗi routing.
+- **Mô phỏng XSim (`tb_rtl_full_system.v`):** `56 PASSED, 0 FAILED`.
+- **Kiểm chứng trên kit thực tế (`hw_verify.py`, Wireshark, PC GUI, Oscilloscope):** `21/21` bài kiểm tra đạt, `200/200` ACK (`0%` mất gói), RTT trung bình `0,127 ms` (`min = 0,110 ms`, `max = 0,243 ms`), xung PWM `20 kHz` đo chính xác ở các mức `25%`, `50%`, `75%`.
 
 ## Cấu trúc thư mục
-- `rtl/`: 17 module Verilog tổng hợp được (`top_rtl_motor_eth.v` là top-level).
-- `constrs/arty_a7_35t_rtl.xdc`: Gán chân Arty A7-35T (MII/MDIO, Pmod JA, LEDs, BTN0, UART TX, clock/CDC constraints).
-- `sim/tb_rtl_full_system.v`: Testbench toàn hệ thống mô phỏng trực tiếp qua bus MII (47 kiểm tra tự động PASS).
-- `scripts/`: Script tạo project Vivado (`build_rtl_project.tcl`) và nạp bitstream 1-click (`program_rtl_arty35.bat`).
-- `reports/`: Báo cáo tài nguyên, timing, xung nhịp và công suất sau Implementation.
+- `rtl/`: 17 module Verilog-2001 tổng hợp được (`top_rtl_motor_eth.v` là khối đỉnh).
+- `constrs/arty_a7_35t_rtl.xdc`: Tệp ràng buộc 31 chân vật lý (`LVCMOS33`), 3 miền xung nhịp bất đồng bộ và `IOB`/MII.
+- `sim/`: Testbench toàn hệ thống `tb_rtl_full_system.v` và cấu hình xuất dạng sóng `dump_vcd.tcl`.
+- `scripts/`: Kịch bản tạo project, tổng hợp, sinh bitstream (`build_rtl_project.tcl`) và nạp bitstream (`program_rtl_arty35.bat`, `program_rtl_arty35.tcl`).
+- `reports/`: Các báo cáo Vivado sau Implementation (`utilization.rpt`, `power.rpt`, `timing_summary.rpt`, `clock_interaction.rpt`, `drc.rpt`) và log mô phỏng `xsim_56pass.log`.
+- `report_images/`: Bộ 36 ảnh bằng chứng đo kiểm và video demo vận hành thực tế trên kit.
+- `report_latex/`: Toàn bộ mã nguồn LaTeX (tách theo `sections/`, `ref/`, `code_clean/`, `images_cropped/`) và bản báo cáo hoàn chỉnh `bao_cao_ttcs_rtl.pdf`.
 
-## Chạy thực nghiệm nhanh
-1. Đặt IP tĩnh card mạng PC là `192.168.1.100 / 255.255.255.0`.
-2. Nạp bitstream duy nhất bằng 1 lệnh:
+## Hướng dẫn build, mô phỏng và nạp mạch
+Thực thi từ thư mục gốc của dự án trong Windows PowerShell:
+
+1. **Tạo project Vivado, tổng hợp, Implementation, sinh bitstream và báo cáo:**
+   ```powershell
+   vivado -mode batch -source .\scripts\build_rtl_project.tcl
+   ```
+2. **Chạy mô phỏng tự động trên Vivado XSim:**
+   ```powershell
+   xvlog -d SIM_FAST_CLK=1 .\rtl\*.v .\sim\tb_rtl_full_system.v
+   xelab tb_rtl_full_system -s tb_rtl_sim
+   xsim tb_rtl_sim -R
+   ```
+3. **Nạp bitstream lên kit Digilent Arty A7-35T (sau khi đặt IP tĩnh PC `192.168.1.100 / 255.255.255.0`):**
    ```powershell
    .\scripts\program_rtl_arty35.bat
-   ```
-3. Dùng nguyên bộ PC Client của dự án cũ (tương thích 100%):
-   ```powershell
-   ping 192.168.1.10
-   python ..\TTCS\pc_client\hw_verify.py --ip 192.168.1.10 --duty 35 --bench-count 200
-   python ..\TTCS\pc_client\motor_client_gui.py
+   ping 192.168.1.10 -n 4
    ```
