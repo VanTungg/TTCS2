@@ -79,10 +79,17 @@ xsim tb_rtl_sim -R
 \begin{lstlisting}[style=cmdbox]
 ping 192.168.1.10 -n 4
 arp -a 192.168.1.10
-python ..\TTCS\pc_client\hw_verify.py --ip 192.168.1.10 --duty 35 --bench-count 200
-python ..\TTCS\pc_client\motor_client_gui.py
+python .\pc_client\hw_verify.py --ip 192.168.1.10 --duty 35 --bench-count 200
+python .\pc_client\motor_client_gui.py
 \end{lstlisting}
 \end{enumerate}
+
+\vspace{0.3cm}
+\noindent\textbf{Tài nguyên lưu trữ trực tuyến:}
+\begin{itemize}
+  \item Kho mã nguồn, tệp bitstream và bằng chứng thực nghiệm (GitHub): \url{https://github.com/VanTungg/TTCS2}
+  \item Video kiểm thử vận hành thực tế trên kit: \url{https://youtube.com/shorts/pIYh-B-1r1E}
+\end{itemize}
 
 % =============================================================================
 % PHỤ LỤC C: MÃ NGUỒN CÁC MODULE CHÍNH VÀ RÀNG BUỘC XDC

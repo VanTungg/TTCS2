@@ -31,6 +31,8 @@ Thiết kế và triển khai hệ thống điều khiển động cơ DC qua m�
 - `constrs/arty_a7_35t_rtl.xdc`: Tệp ràng buộc 31 chân vật lý (`LVCMOS33`), 3 miền xung nhịp bất đồng bộ và `IOB`/MII.
 - `sim/`: Testbench toàn hệ thống `tb_rtl_full_system.v` và cấu hình xuất dạng sóng `dump_vcd.tcl`.
 - `scripts/`: Kịch bản tạo project, tổng hợp, sinh bitstream (`build_rtl_project.tcl`) và nạp bitstream (`program_rtl_arty35.bat`, `program_rtl_arty35.tcl`).
+- `bitstream/`: Tệp bitstream tổng hợp sẵn (`top_rtl_motor_eth.bit`) dùng nạp trực tiếp lên Arty A7-35T mà không cần chạy lại quá trình tổng hợp Vivado.
+- `pc_client/`: Bộ phần mềm điều khiển và kiểm chứng phía PC (`protocol.py`, `hw_verify.py`, `motor_client_gui.py`).
 - `reports/`: Các báo cáo Vivado sau Implementation (`utilization.rpt`, `power.rpt`, `timing_summary.rpt`, `clock_interaction.rpt`, `drc.rpt`) và log mô phỏng `xsim_56pass.log`.
 - `report_images/`: Bộ 36 ảnh bằng chứng đo kiểm và video demo vận hành thực tế trên kit.
 - `report_latex/`: Toàn bộ mã nguồn LaTeX (tách theo `sections/`, `ref/`, `code_clean/`, `images_cropped/`) và bản báo cáo hoàn chỉnh `bao_cao_ttcs_rtl.pdf`.
@@ -48,8 +50,10 @@ Thực thi từ thư mục gốc của dự án trong Windows PowerShell:
    xelab tb_rtl_full_system -s tb_rtl_sim
    xsim tb_rtl_sim -R
    ```
-3. **Nạp bitstream lên kit Digilent Arty A7-35T (sau khi đặt IP tĩnh PC `192.168.1.100 / 255.255.255.0`):**
+3. **Nạp bitstream lên kit Digilent Arty A7-35T (sau khi đặt IP tĩnh PC `192.168.1.100 / 255.255.255.0`), kiểm chứng và mở giao diện điều khiển:**
    ```powershell
    .\scripts\program_rtl_arty35.bat
    ping 192.168.1.10 -n 4
+   python .\pc_client\hw_verify.py --ip 192.168.1.10 --duty 35 --bench-count 200
+   python .\pc_client\motor_client_gui.py
    ```
