@@ -1,0 +1,29 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Tue Dec 22 19:46:31 2026
+| Host         : VanTung running 64-bit major release  (build 9200)
+| Command      : report_clock_interaction -file C:/Users/ACER/Downloads/HeThongNhung/TTCS_RTL/reports/clock_interaction.rpt
+| Design       : top_rtl_motor_eth
+| Device       : 7a35ti-csg324
+| Speed File   : -1L  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Clock Interaction Report
+
+Clock Interaction Table
+-----------------------
+
+                                WNS                            TNS Failing  TNS Total    WNS Path         Clock-Pair           Inter-Clock          
+From Clock      To Clock        Clock Edges  WNS(ns)  TNS(ns)    Endpoints    Endpoints  Requirement(ns)  Classification       Constraints          
+--------------  --------------  -----------  -------  -------  -----------  -----------  ---------------  -------------------  -------------------  
+clk_sys_unbuf   clk_sys_unbuf   rise - rise     0.94     0.00            0         7850            10.00  Clean                Timed                
+clk_sys_unbuf   eth_rx_clk_pin                                           0           14                   Ignored              Asynchronous Groups  
+clk_sys_unbuf   eth_tx_clk_pin                                           0           20                   Ignored              Asynchronous Groups  
+eth_rx_clk_pin  clk_sys_unbuf                                            0           12                   Ignored              Asynchronous Groups  
+eth_rx_clk_pin  eth_rx_clk_pin  rise - rise     6.84     0.00            0          345            40.00  Clean                Timed                
+eth_tx_clk_pin  clk_sys_unbuf                                            0           12                   Ignored              Asynchronous Groups  
+eth_tx_clk_pin  eth_tx_clk_pin  rise - rise    18.74     0.00            0          493            40.00  Clean                Timed                
+
+

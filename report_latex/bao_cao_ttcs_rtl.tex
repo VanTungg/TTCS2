@@ -1,0 +1,192 @@
+% !TEX program = xelatex
+% Bao cao Thuc tap co so 2 - Dieu khien dong co DC qua UDP/Ethernet tren FPGA Arty A7-35T
+
+\documentclass[12pt,a4paper]{article}
+
+% --- 1.3.1 Su dung font Times (Times New Roman) ---
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{%
+  \setmainfont{Times New Roman}%
+}{%
+  \IfFontExistsTF{Tinos}{%
+    \setmainfont{Tinos}%
+  }{%
+    \setmainfont{TeX Gyre Termes}%
+  }%
+}
+\setmonofont{Consolas}[Scale=0.86]
+
+% --- 7. Ngon ngu Tieng Viet va goi ho tro ---
+\usepackage{polyglossia}
+\setdefaultlanguage{vietnamese}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{./}{images_cropped/}{../report_images/}}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{array,tabularx,longtable,booktabs,multirow}
+\usepackage{ragged2e}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+% --- Bo cuc trang (chuan mau bao cao Khoa Dien tu - Vi mach) ---
+\geometry{
+  a4paper,
+  left=3.0cm,
+  right=2.0cm,
+  top=2.5cm,
+  bottom=2.5cm,
+  headheight=28pt,
+  headsep=0.55cm,
+  footskip=1.0cm
+}
+\setstretch{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\setlist[itemize]{leftmargin=0.9cm,itemsep=2pt,topsep=2pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=0.9cm,itemsep=2pt,topsep=2pt,parsep=0pt}
+
+% --- Chi dung den trang va sac do xam cho toan bo noi dung ---
+\newcommand{\imgbox}[2][\textwidth]{%
+  {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fbox{\includegraphics[width=\dimexpr#1-0.8pt\relax]{#2}}}%
+}
+
+% --- 1.3.2 Danh so chi muc bang chu so La Ma ---
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Roman{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\Roman{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+\titleformat{\section}{\bfseries\large}{\thesection.\ }{0pt}{}
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection.\ }{0pt}{}
+\titleformat{\subsubsection}{\bfseries\normalsize}{\thesubsubsection.\ }{0pt}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
+
+\newcommand{\tocsection}[1]{%
+  \phantomsection
+  \section*{#1}%
+  \addcontentsline{toc}{section}{#1}%
+}
+
+% Can chinh Muc luc cho chi muc La Ma va them dau cham dan
+\makeatletter
+\renewcommand*\l@section[2]{%
+  \ifnum \c@tocdepth >\z@
+    \addpenalty\@secpenalty
+    \addvspace{0.22em \@plus\p@}%
+    \setlength\@tempdima{2.2em}%
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      \leavevmode \bfseries
+      \advance\leftskip\@tempdima
+      \hskip -\leftskip
+      #1\nobreak\leaders\hbox{$\m@th\mkern \@dotsep mu\hbox{.}\mkern \@dotsep mu$}\hfill\nobreak\hb@xt@\@pnumwidth{\hss #2}\par
+    \endgroup
+  \fi}
+\renewcommand*\l@subsection{\@dottedtocline{2}{2.2em}{2.8em}}
+\renewcommand*\l@figure[2]{\@dottedtocline{1}{0em}{4.7em}{\begingroup\def\numberline##1{\hb@xt@4.7em{\textbf{Hình ##1.}\hfil}}#1\endgroup}{#2}}
+\renewcommand*\l@table[2]{\@dottedtocline{1}{0em}{4.7em}{\begingroup\def\numberline##1{\hb@xt@4.7em{\textbf{Bảng ##1.}\hfil}}#1\endgroup}{#2}}
+\makeatother
+
+% --- 5. Dinh dang Thuat toan (algorithm + algpseudocode) ---
+\floatname{algorithm}{Thuật toán}
+\algrenewcommand\algorithmicrequire{\textbf{Đầu vào:}}
+\algrenewcommand\algorithmicensure{\textbf{Đầu ra:}}
+
+% --- Bang, chu thich va ngat dong cho ten tin hieu RTL ---
+\renewcommand{\arraystretch}{1.18}
+\captionsetup{font=small,labelfont=bf}
+\urlstyle{tt}
+\let\OldUnderscore\_
+\renewcommand{\_}{\OldUnderscore\allowbreak}
+\pdfstringdefDisableCommands{\def\_{\textunderscore }}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\Centering\arraybackslash}p{#1}}
+
+% --- 6. Listings Style (den trang, dong khung, danh so dong) ---
+\lstdefinestyle{verilogstyle}{
+  language=Verilog,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape,
+  stringstyle=\normalfont,
+  numbers=left,
+  numberstyle=\tiny,
+  stepnumber=1,
+  numbersep=7pt,
+  backgroundcolor=\color{white},
+  frame=single,
+  rulecolor=\color{black!60},
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=4,
+  captionpos=b
+}
+\lstdefinestyle{cmdbox}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{white},
+  frame=single,
+  rulecolor=\color{black!60},
+  breaklines=true,
+  showstringspaces=false,
+  xleftmargin=2pt,
+  xrightmargin=2pt
+}
+\lstset{style=verilogstyle}
+
+% --- Dau trang / chan trang (khop mau Khoa Dien tu - Vi mach / Bo mon DTMT) ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Báo cáo Thực tập cơ sở 2}
+\fancyhead[R]{\small Học viện Kỹ thuật Mật mã\\Thực tập cơ sở 2}
+\fancyfoot[L]{\small Trịnh Văn Tùng -- DT070249}
+\fancyfoot[R]{\small Trang \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% --- Sieu lien ket (den trang hoan toan, khong hien mau/khung) ---
+\hypersetup{
+  unicode=true,
+  colorlinks=false,
+  hidelinks,
+  pdftitle={Báo cáo Thực tập cơ sở 2 - Điều khiển động cơ DC qua UDP/Ethernet trên FPGA Arty A7-35T},
+  pdfauthor={Trịnh Văn Tùng}
+}
+
+\begin{document}
+
+% --- 1.6 Chia nho noi dung bang lenh \input ---
+\input{sections/00_frontmatter}
+\input{sections/00_muc_tieu}
+\input{sections/01_co_so_ly_thuyet}
+\input{sections/02_thiet_ke_he_thong}
+\input{sections/03_mo_phong}
+\input{sections/04_trien_khai}
+\input{sections/05_ket_luan}
+
+% --- 8. Tai lieu tham khao bang BibTeX (ref/ref.bib) ---
+\input{ref/ref}
+
+% --- Phu luc (danh so A, B, C) ---
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\renewcommand{\thesubsection}{\Alph{section}.\arabic{subsection}}
+\input{sections/06_phu_luc}
+
+\end{document}

@@ -1,0 +1,76 @@
+﻿
+****** xsim v2025.2 (64-bit)
+  **** SW Build 6299465 on Fri Nov 14 19:35:11 GMT 2025
+  **** IP Build 6300035 on Fri Nov 14 10:48:45 MST 2025
+  **** SharedData Build 6298862 on Thu Nov 13 04:50:51 MST 2025
+  **** Start of session at: Tue Dec 22 19:59:24 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/tb_rtl_sim/xsim_script.tcl
+# xsim {tb_rtl_sim} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+[PASS] @9000 ns: Test 1a: IEEE CRC-32("123456789") == 0xCBF43926
+[PASS] @9000 ns: Test 1b: CRC-16/CCITT-FALSE("123456789") == 0x29B1
+[PASS] @1705000 ns: Test 2: Reset released and eth_mii_rst_n HIGH
+[PASS] @1705000 ns: Test 2b: Safe boot state (WDT off, motor stopped)
+[PASS] @14020000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @14020000 ns: Test 3: ARP Reply returns FPGA MAC/IP 192.168.1.10
+[PASS] @26420000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @26420000 ns: Test 4: ICMP Ping Reply Type=0 preserves ID/Seq/Payload
+[PASS] @38860000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @38860000 ns: Test 5: Raw UDP Echo (5006) echoes exact payload
+[PASS] @51740000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @51740000 ns: Test 6a: Reject BAD_LEN
+[PASS] @64660000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @64660000 ns: Test 6b: CMD_PING ACK_OK (seq=1)
+[PASS] @77540000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @77540000 ns: Test 6c: Reject DUPLICATE_SEQ
+[PASS] @90460000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @90460000 ns: Test 6d: Accept duplicate seq with ALLOW_DUP flag
+[PASS] @103340000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @103340000 ns: Test 6e: Reject BAD_MAGIC
+[PASS] @116220000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @116220000 ns: Test 6f: Reject BAD_VERSION
+[PASS] @129100000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @129100000 ns: Test 6g: Reject BAD_CRC
+[PASS] @141980000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @141980000 ns: Test 6h: Reject BAD_CMD
+[PASS] @154860000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @154860000 ns: Test 6i: Reject BAD_PARAM (dir=3)
+[PASS] @167740000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @167740000 ns: Test 6j: Reject BAD_PARAM (duty=120)
+[PASS] @180660000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @180660000 ns: Test 7a: SET_MOTOR FWD 50% activates IN1 & LD4+LD5
+[PASS] @193580000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @193580000 ns: Test 7b: Direct FWD->REV enters safe coast pause (reversing bit set)
+[PASS] @206500000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @206500000 ns: Test 7e: Mid-reversal SET_MOTOR preserves coast pause (stays stopped)
+[PASS] @251495000 ns: Test 7c: Completes reversal cleanly into REV (IN2 + LD4+LD6)
+[PASS] @264420000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @264420000 ns: Test 7f: Mid-reversal pending_duty updated to 75%
+[PASS] @277340000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @280335000 ns: Test 7d: CMD_STOP halts motor cleanly (LD4..LD6 OFF)
+[PASS] @293260000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @293260000 ns: Test 8a: Enable WDT=100ms
+[PASS] @543255000 ns: Test 8b: Hardware WDT trips -> LD7 ON & motor stopped
+[PASS] @556140000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @556140000 ns: Test 8c: Drive command rejected with ERR_WDT_FAULT
+[PASS] @569060000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @569060000 ns: Test 8d: CMD_CLEAR_FAULT clears WDT fault (LD7 OFF)
+[PASS] @581980000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @582475000 ns: Test 9a: Motor FWD before BTN0 press
+[PASS] @585875000 ns: Test 9b: BTN0 emergency stop halts motor safely
+[PASS] @599180000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @599180000 ns: Test 9c: Held BTN0 blocks SET_MOTOR until released
+[PASS] @719540000 ns: Test 10a: Fragmented IPv4 packet (MF=1) dropped silently
+[PASS] @732460000 ns: Captured TX frame has valid length (>=64B) & valid CRC-32 FCS
+[PASS] @732460000 ns: Test 10b: Normal CMD_PING works cleanly after dropped fragment
+============================================================
+ SUMMARY: 56 PASSED, 0 FAILED
+============================================================
+=== ALL TESTS PASSED (0 errors) ===
+$finish called at time : 732460 ns : File "C:/Users/ACER/Downloads/HeThongNhung/TTCS_RTL/sim/tb_rtl_full_system.v" Line 564
+exit
+INFO: [Common 17-206] Exiting xsim at Tue Dec 22 19:59:27 2026...

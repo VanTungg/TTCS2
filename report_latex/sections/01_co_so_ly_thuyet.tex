@@ -1,0 +1,65 @@
+% =============================================================================
+% PHẦN 1: CƠ SỞ LÝ THUYẾT
+% =============================================================================
+\section{Cơ sở lý thuyết}
+
+\subsection{Tổng quan bài toán và yêu cầu kiến trúc}
+
+Trong các ứng dụng điều khiển cơ cấu chấp hành từ xa qua mạng cục bộ, giao thức UDP trên nền Ethernet 100BASE-TX được ưu tiên nhờ cấu trúc gói gọn nhẹ, không phát sinh chi phí bắt tay thiết lập phiên và dễ kiểm soát độ trễ. Tuy nhiên, việc điều khiển trực tiếp mạch cầu H công suất đặt ra đồng thời ba yêu cầu kỹ thuật chặt chẽ đối với kiến trúc mạch số trên FPGA:
+\begin{itemize}
+  \item \textbf{Độ trễ thấp và có tính xác định:} Tổ chức tầng vật lý MII, giải mã/đóng gói ARP/IPv4/ICMP/UDP và kiểm tra mã vòng CRC thành các máy trạng thái hữu hạn (FSM) kết hợp đường ống xử lý song song ở 100\,MHz, giữ tổng độ trễ phần cứng và truyền dây MII ở mức xấp xỉ 12,6\,$\mu$s (RTT trung bình đo từ PC đạt 0,127\,ms).
+  \item \textbf{An toàn độc lập ở mức phần cứng:} Các cơ chế bảo vệ cầu H (dead-time 2,0\,$\mu$s, nghỉ bảo vệ đảo chiều 150\,ms, Hardware Watchdog chốt lỗi và nút dừng khẩn \texttt{BTN0}) vận hành song song theo từng chu kỳ xung nhịp, bảo đảm ngắt động cơ tức thì khi mất kết nối mạng hoặc có tín hiệu dừng khẩn.
+  \item \textbf{Kiến trúc gọn nhẹ, triển khai linh hoạt:} Phân tách rõ các khối chức năng và miền xung nhịp, chỉ sử dụng khoảng 10,20\,\% tài nguyên LUT, 1,5 Block RAM Tile trên Artix-7 35T với tổng công suất 0,190\,W và vận hành ngay sau khi nạp tệp bitstream \texttt{.bit}.
+\end{itemize}
+
+\subsection{Giao tiếp Ethernet MII 100BASE-TX và PHY TI DP83848J}
+
+Trên board Digilent Arty A7-35T \cite{arty}, FPGA kết nối trực tiếp với chip thu phát lớp vật lý TI DP83848J \cite{dp83848} theo chuẩn \textbf{MII (Media Independent Interface)} của IEEE 802.3 \cite{ieee8023}:
+\begin{itemize}
+  \item \textbf{Xung nhịp:} FPGA cấp xung tham chiếu \texttt{eth\_ref\_clk} = 25,000\,MHz cho PHY. Ở chế độ 100BASE-TX, PHY tự cấp xung thu \texttt{eth\_mii\_rx\_clk} và xung phát \texttt{eth\_mii\_tx\_clk} ở tần số 25\,MHz (băng thông $25\text{\,MHz} \times 4\text{\,bit} = 100\text{\,Mbps}$).
+  \item \textbf{Truyền theo nibble (LSB trước):} Mỗi byte \texttt{D[7:0]} đi qua bus 4-bit \texttt{RXD[3:0]} hoặc \texttt{TXD[3:0]} trong 2 chu kỳ 25\,MHz (80\,ns/byte): nibble thấp \texttt{D[3:0]} trước, nibble cao \texttt{D[7:4]} sau.
+  \item \textbf{Cấu trúc khung vật lý:} Gồm 7\,byte Preamble (\texttt{0x55}), 1\,byte SFD (\texttt{0xD5}, nibble cuối \texttt{0xD}), 60--1.514\,byte dữ liệu Ethernet II (đệm \texttt{0x00} nếu dưới 60\,byte), 4\,byte FCS CRC-32 và khoảng cách tối thiểu giữa hai khung IFG = 96\,bit-time (24 chu kỳ 25\,MHz).
+  \item \textbf{Toán tử IEEE CRC-32:} Sử dụng đa thức sinh chuẩn \texttt{0x04C11DB7} dạng phản xạ LSB-first \texttt{0xEDB88320}, thanh ghi khởi tạo \texttt{0xFFFFFFFF}. Phía phát xuất phần bù đảo bit \texttt{\textasciitilde crc} theo thứ tự byte thấp trước. Phía thu cập nhật liên tục cả dữ liệu lẫn 4\,byte FCS; theo tính chất đại số vòng của CRC-32, mọi khung không lỗi đều hội tụ về hằng số dư cố định \texttt{32'hDEBB20E3} \cite{ieee8023}.
+  \item \textbf{Giao diện quản lý MDIO (Clause 22):} Một chu kỳ đọc 64\,bit gồm 32\,bit Preamble (\texttt{1}), 2\,bit Start (\texttt{01}), 2\,bit Read (\texttt{10}), 5\,bit địa chỉ PHY (\texttt{5'd1}), 5\,bit địa chỉ thanh ghi \texttt{BMSR} (\texttt{5'd1}), 2\,bit Turnaround (\texttt{Z}) và 16\,bit dữ liệu trả về, trong đó bit \texttt{BMSR[2]} là cờ \textit{Link Status} (1 = liên kết 100M ổn định) \cite{dp83848}.
+\end{itemize}
+
+\subsection{Chồng giao thức mạng lớp nhẹ (Ethernet II, ARP, IPv4, ICMP, UDP)}
+
+Hệ thống hiện thực đúng tập giao thức cần thiết cho truyền thông điều khiển cục bộ thời gian thực:
+\begin{enumerate}
+  \item \textbf{Ethernet II (14\,byte):} Gồm \texttt{DstMAC} (6\,B), \texttt{SrcMAC} (6\,B) và \texttt{EtherType} (2\,B). Bộ lọc chỉ chấp nhận khung gửi tới \texttt{OUR\_MAC} hoặc Broadcast (\texttt{FF:FF:FF:FF:FF:FF}) với \texttt{EtherType = 0x0806} (ARP) hoặc \texttt{0x0800} (IPv4) \cite{ieee8023}.
+  \item \textbf{ARP (RFC 826, 28\,byte):} Nhận yêu cầu ARP Request (\texttt{HTYPE=1}, \texttt{PTYPE=0x0800}, \texttt{HLEN=6}, \texttt{PLEN=4}, \texttt{OPER=1}) có trường \texttt{TPA} trùng \texttt{192.168.1.10}, phản hồi ARP Reply (\texttt{OPER=2}) ánh xạ sang MAC \texttt{00:0A:35:00:01:02} \cite{rfc826}.
+  \item \textbf{IPv4 (RFC 791, 20\,byte):} Xác thực \texttt{Ver/IHL = 0x45} (không có trường Options), tổng độ dài $\le 1.500\text{\,B}$, cờ phân mảnh bằng 0 (\texttt{MF = 0}, \texttt{FragOff = 0} nhằm loại bỏ gói phân mảnh), địa chỉ đích trùng \texttt{OUR\_IP} và tổng bù một 16-bit trên 10 từ đầu (RFC 1071) bằng \texttt{0xFFFF} \cite{rfc791}.
+  \item \textbf{ICMP Echo (RFC 792):} Hỗ trợ kiểm tra kết nối \texttt{ping}: nhận gói \texttt{Type = 8, Code = 0}, lưu tối đa 256\,byte phần thân (Identifier, Sequence, Payload), đổi sang \texttt{Type = 0} và tính lại checksum ICMP \cite{rfc792}.
+  \item \textbf{UDP (RFC 768, header 8\,byte):} Phân tuyến theo cổng đích: cổng 5005 cho giao thức điều khiển động cơ và cổng 5006 cho Raw UDP Echo. Ở chiều phát từ FPGA, trường UDP Checksum đặt \texttt{0x0000}\footnote{Trong IPv4, RFC 768 quy định giá trị \texttt{0x0000} là tùy chọn hợp lệ biểu thị phía phát không dùng UDP Checksum; tính toàn vẹn dữ liệu điều khiển đã được bảo vệ ở tầng ứng dụng (CRC-16/CCITT-FALSE) và tầng liên kết (CRC-32).} \cite{rfc768}, giúp loại bỏ nhu cầu duyệt hai lượt qua payload và tối thiểu hóa độ trễ.
+\end{enumerate}
+
+\subsection{Giao thức điều khiển nhị phân cổng 5005}
+
+Khung lệnh từ PC gửi xuống FPGA cố định 16\,byte (\texttt{magic = 0x4D43}, ký tự ASCII ``MC'', \texttt{version = 0x01}) và khung phản hồi ACK từ FPGA gửi về PC cố định 20\,byte (\texttt{magic = 0x4D41}, ký tự ``MA'', \texttt{version = 0x01}). Hai byte cuối mỗi gói là mã kiểm tra \textbf{CRC-16/CCITT-FALSE} tính MSB-first theo đa thức \texttt{0x1021} với giá trị khởi tạo \texttt{0xFFFF} (vector chuẩn \texttt{"123456789"} cho kết quả \texttt{0x29B1}). Mọi gói đến được thẩm định theo thứ tự ưu tiên chặt chẽ: chiều dài (16\,B) $\rightarrow$ magic $\rightarrow$ version $\rightarrow$ CRC-16 $\rightarrow$ mã lệnh (7 lệnh \texttt{0x01..0x07}) $\rightarrow$ miền tham số (\texttt{dir} $\le 2$, \texttt{duty} $\le 100$, \texttt{wdt\_ms} $\in [50, 10.000]$) $\rightarrow$ chống trùng số thứ tự \texttt{seq} (bỏ qua nếu bật cờ \texttt{ALLOW\_DUP = flags[1]}) $\rightarrow$ kiểm tra khóa lỗi Watchdog.
+
+\subsection{Điều chế PWM \texorpdfstring{20\,kHz}{20 kHz}, cầu H L298N và cơ chế an toàn}
+
+\begin{itemize}
+  \item \textbf{PWM 20\,kHz không nhiễu:} Chọn tần số 20\,kHz nằm trên ngưỡng nghe của tai người để tránh tiếng rít từ cuộn dây động cơ đồng thời phù hợp với tốc độ chuyển mạch của L298N \cite{l298n}. Tại \texttt{clk\_sys} = 100\,MHz:
+  \begin{align}
+    \text{PWM\_PERIOD} &= \frac{f_{\text{clk}}}{f_{\text{PWM}}} = \frac{100.000.000}{20.000} = 5.000 \text{ chu kỳ } (50\,\mu\text{s}), \\
+    \text{DUTY\_STEP}  &= \frac{5.000}{100} = 50 \text{ chu kỳ/\%}.
+  \end{align}
+  Ngưỡng so sánh \texttt{pwm\_thresh} = $\text{active\_duty} \times 50$ được cập nhật thông qua thanh ghi đệm (\textit{shadow buffer}) duy nhất tại thời điểm kết thúc chu kỳ (\texttt{pwm\_cnt == 4999}), triệt tiêu hoàn toàn xung hẹp bất thường (\textit{glitch}) khi thay đổi tốc độ đột ngột.
+  \item \textbf{Thời gian chết cầu H (2,0\,$\mu$s):} Mọi chuyển trạng thái rời khỏi \texttt{ST\_FWD} hoặc \texttt{ST\_REV} đều phải đi qua trạng thái \texttt{ST\_DEADTIME} cắt hoàn toàn hai nhánh (\texttt{in1 = 0, in2 = 0, pwm\_out = 0}) trong \texttt{DEADTIME\_CYC = 200} chu kỳ, ngăn dòng ngắn mạch xuyên nhánh (\textit{shoot-through}) trên cầu H.
+  \item \textbf{Nghỉ bảo vệ đảo chiều (150\,ms):} Khi đang chạy một chiều (\texttt{duty != 0}) mà nhận lệnh đảo thẳng sang chiều ngược lại, bộ giám sát cắt công suất cho động cơ trôi tự do suốt 15.000.000 chu kỳ (150\,ms) để triệt tiêu sức điện động phản kháng và giảm sốc cơ khí/dòng khởi động ngược trên L298N.
+  \item \textbf{Hardware Watchdog \& nút dừng khẩn \texttt{BTN0}:} Khi được kích hoạt (\texttt{flags[0] = 1}), bộ đếm lùi đếm từ $\text{cfg\_wdt\_ms} \times 100.000$ chu kỳ; mất nhịp giữ sống (\textit{heartbeat}) sẽ chốt lỗi \texttt{wdt\_fault\_reg = 1} (sáng \texttt{LD7} và \texttt{JA4}), ngắt động cơ và từ chối mọi lệnh chạy mới với mã \texttt{ERR\_WDT\_FAULT (0x08)} cho tới khi có lệnh \texttt{CMD\_CLEAR\_FAULT}. Nút vật lý \texttt{BTN0} (chống dội 20\,ms) luôn có mức ưu tiên cao nhất, cưỡng bức dừng động cơ tức thì.
+\end{itemize}
+
+\subsection{Chuyển miền xung nhịp (CDC) bằng Gray Async FIFO}
+
+Ba miền xung nhịp \texttt{clk\_sys} (100\,MHz từ MMCM), \texttt{eth\_mii\_rx\_clk} (25\,MHz từ PHY) và \texttt{eth\_mii\_tx\_clk} (25\,MHz từ PHY) hoàn toàn bất đồng bộ về pha và tần số. Hệ thống áp dụng đúng nguyên lý CDC chuẩn của Xilinx \cite{ug901}:
+\begin{itemize}
+  \item \textbf{Con trỏ Gray mở rộng 1\,bit:} Với bộ nhớ sâu $2^{11} = 2.048$ ô (\texttt{ADDR\_WIDTH = 11}), con trỏ ghi và đọc có độ rộng 12\,bit (\texttt{[11:0]}), được mã hóa Gray $G = B \oplus (B \gg 1)$ trước khi qua 2 tầng flip-flop đồng bộ (\texttt{ASYNC\_REG = "TRUE"}). Do mỗi lần tăng con trỏ chỉ có duy nhất 1\,bit thay đổi, xác suất đọc sai con trỏ đa bit do \textit{metastability} bị loại bỏ hoàn toàn. Điều kiện rỗng là \texttt{rd\_ptr\_gray == wr\_ptr\_gray\_rd2}, còn điều kiện đầy kiểm tra hai bit MSB đảo nhau cùng các bit thấp bằng nhau:
+  \begin{equation}
+    \texttt{\small wr\_full} = \bigl(\texttt{\small wr\_ptr\_gray} == \{\sim\texttt{\small rd\_ptr\_gray\_wr2}[11{:}10],\, \texttt{\small rd\_ptr\_gray\_wr2}[9{:}0]\}\bigr).
+  \end{equation}
+  \item \textbf{Chống hụt dữ liệu phát (TX underrun):} Bên cạnh FIFO byte, \texttt{eth\_tx\_builder} duy trì bộ đếm số khung đã ghi hoàn tất \texttt{frame\_wr\_bin} (6\,bit), chuyển sang mã Gray \texttt{frame\_wr\_gray\_sys} và đồng bộ sang miền \texttt{eth\_mii\_tx\_clk}. Khối \texttt{mii\_mac\_tx} chỉ bắt đầu phát khi \texttt{wr\_gray\_s2 != frame\_rd\_gray}, đảm bảo cả khung tin nằm trọn trong FIFO trước khi xuất Preamble.
+  \item \textbf{Phân bổ tối ưu Xilinx 7-Series BRAM:} Dung lượng \texttt{u\_rx\_fifo} là $2.048 \times 10 = 20.480\text{\,bit}$ (vượt ngưỡng 18.432\,bit của một khối RAMB18 nên Vivado ánh xạ thành đúng 1\,\texttt{RAMB36E1}); trong khi \texttt{u\_tx\_fifo} có dung lượng $2.048 \times 9 = 18.432\text{\,bit}$ khớp chính xác 100\,\% dung lượng 1\,\texttt{RAMB18E1} (0,5 Tile), tổng cộng chỉ tiêu tốn 1,5 Block RAM Tile.
+\end{itemize}

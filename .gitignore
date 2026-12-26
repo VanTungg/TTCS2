@@ -1,0 +1,38 @@
+# Vivado generated directories, project state, and logs
+.Xil/
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+TTCS_RTL.xpr
+vivado*.log
+vivado*.jou
+vivado*.str
+hs_err_pid*.log
+dfx_runtime.txt
+
+# XSim scratch directories
+sim/xsim_work/
+sim/xsim_verify/
+
+# Duplicate / rejected evidence images
+report_images/_duplicates/
+
+# LaTeX intermediate build files
+report_latex/*.aux
+report_latex/*.log
+report_latex/*.out
+report_latex/*.toc
+report_latex/*.lof
+report_latex/*.lot
+report_latex/*.bbl
+report_latex/*.blg
+report_latex/*.synctex.gz
+report_latex/build*.out
+
+# Python / OS artifacts
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store

@@ -1,0 +1,105 @@
+% =============================================================================
+% PHỤ LỤC A: ĐẶC TẢ GIAO THỨC NHỊ PHÂN UDP CỔNG 5005
+% =============================================================================
+\newpage
+\section{Đặc tả giao thức nhị phân UDP cổng 5005}
+
+\noindent Khung lệnh PC $\rightarrow$ FPGA (16\,byte, Big-Endian):
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Offset} & \textbf{Trường} & \textbf{Mô tả giá trị} \\
+\midrule
+0..1 & \texttt{magic} (2\,B) & \texttt{0x4D43} (ASCII ``MC'') \\
+2 & \texttt{version} (1\,B) & \texttt{0x01} \\
+3 & \texttt{cmd} (1\,B) & \texttt{0x01} PING, \texttt{0x02} SET\_MOTOR, \texttt{0x03} STOP, \texttt{0x04} HEARTBEAT, \texttt{0x05} CLEAR\_FAULT, \texttt{0x06} SET\_WDT, \texttt{0x07} GET\_STATUS \\
+4..7 & \texttt{seq} (4\,B) & Số thứ tự gói tin 32-bit dùng để lọc gói trùng lặp \\
+8 & \texttt{dir} (1\,B) & 0: Stop, 1: FWD, 2: REV ($> 2 \rightarrow$ \texttt{ERR\_BAD\_PARAM}) \\
+9 & \texttt{duty} (1\,B) & Chu kỳ PWM 0--100\,\% ($> 100 \rightarrow$ \texttt{ERR\_BAD\_PARAM}) \\
+10 & \texttt{flags} (1\,B) & Bit 0: bật/tắt Hardware Watchdog; Bit 1: \texttt{ALLOW\_DUP} (bỏ qua kiểm tra trùng \texttt{seq}) \\
+11 & \texttt{reserved} (1\,B) & Dự phòng (\texttt{0x00}) \\
+12..13 & \texttt{wdt\_ms} (2\,B) & Thời gian timeout Watchdog (50--10.000\,ms; 0 = giữ cấu hình cũ với \texttt{SET\_MOTOR}) \\
+14..15 & \texttt{crc16} (2\,B) & CRC-16/CCITT-FALSE tính trên byte 0..13 (đa thức \texttt{0x1021}, khởi tạo \texttt{0xFFFF}) \\
+\bottomrule
+\end{tabularx}
+\caption{Cấu trúc gói lệnh điều khiển 16\,byte (cổng 5005)}
+\end{table}
+
+\noindent Khung phản hồi ACK FPGA $\rightarrow$ PC (20\,byte, Big-Endian):
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Offset} & \textbf{Trường} & \textbf{Mô tả giá trị} \\
+\midrule
+0..1 & \texttt{magic} (2\,B) & \texttt{0x4D41} (ASCII ``MA'') \\
+2 & \texttt{version} (1\,B) & \texttt{0x01} \\
+3 & \texttt{status} (1\,B) & \texttt{0x00} OK, \texttt{0x01} BAD\_LEN, \texttt{0x02} BAD\_MAGIC, \texttt{0x03} BAD\_VER, \texttt{0x04} BAD\_CRC, \texttt{0x05} BAD\_CMD, \texttt{0x06} BAD\_PARAM, \texttt{0x07} DUP\_SEQ, \texttt{0x08} WDT\_FAULT \\
+4..7 & \texttt{seq} (4\,B) & Echo số thứ tự gói lệnh (0 nếu \texttt{BAD\_LEN}) \\
+8 & \texttt{cmd\_echo} (1\,B) & Echo mã lệnh từ gói nhận (0 nếu \texttt{BAD\_LEN}) \\
+9..10 & \texttt{cur\_dir}, \texttt{cur\_duty} & Hướng hiện hành (0--2) và duty hiện hành (0--100\,\%) \\
+11 & \texttt{hw\_status\_byte} & \texttt{\{cfg\_wdt\_en, stat\_reversing, 1'b0, pwm\_out, in2, in1, active, wdt\_fault\}} \\
+12..13 & \texttt{cfg\_wdt\_ms} (2\,B) & Giá trị timeout Watchdog đang cấu hình (ms) \\
+14..17 & \texttt{rx\_ok\_cnt}, \texttt{rx\_err\_cnt} & Bộ đếm 16-bit tổng số gói hợp lệ và gói lỗi \\
+18..19 & \texttt{crc16} (2\,B) & CRC-16/CCITT-FALSE tính trên byte 0..17 \\
+\bottomrule
+\end{tabularx}
+\caption{Cấu trúc gói phản hồi ACK 20\,byte (cổng 5005)}
+\end{table}
+
+% =============================================================================
+% PHỤ LỤC B: LỆNH MÔ PHỎNG, BUILD VÀ CHẠY THỰC NGHIỆM
+% =============================================================================
+\newpage
+\section{Lệnh mô phỏng, build và chạy thực nghiệm}
+
+\noindent Thực thi từ thư mục gốc \texttt{TTCS\_RTL} trong Windows PowerShell theo 4 bước:
+
+\begin{enumerate}
+  \item \textbf{Tạo project Vivado, tổng hợp, Implementation, sinh bitstream và xuất 5 báo cáo:}
+\begin{lstlisting}[style=cmdbox]
+vivado -mode batch -source .\scripts\build_rtl_project.tcl
+\end{lstlisting}
+  \item \textbf{Chạy mô phỏng XSim toàn hệ thống (56 phép kiểm tra tự động):}
+\begin{lstlisting}[style=cmdbox]
+xvlog -d SIM_FAST_CLK=1 .\rtl\*.v .\sim\tb_rtl_full_system.v
+xelab tb_rtl_full_system -s tb_rtl_sim
+xsim tb_rtl_sim -R
+\end{lstlisting}
+  \item \textbf{Nạp tệp bitstream lên kit Arty A7-35T:}
+\begin{lstlisting}[style=cmdbox]
+.\scripts\program_rtl_arty35.bat
+\end{lstlisting}
+  \item \textbf{Kiểm chứng kết nối mạng, benchmark RTT (200 gói) và chạy giao diện PC GUI:}
+\begin{lstlisting}[style=cmdbox]
+ping 192.168.1.10 -n 4
+arp -a 192.168.1.10
+python ..\TTCS\pc_client\hw_verify.py --ip 192.168.1.10 --duty 35 --bench-count 200
+python ..\TTCS\pc_client\motor_client_gui.py
+\end{lstlisting}
+\end{enumerate}
+
+% =============================================================================
+% PHỤ LỤC C: MÃ NGUỒN CÁC MODULE CHÍNH VÀ RÀNG BUỘC XDC
+% =============================================================================
+\newpage
+\section{Mã nguồn các module lõi và ràng buộc XDC}
+
+Nhằm giữ báo cáo gọn nhẹ và tập trung vào các phần thiết kế trọng tâm, phụ lục này trích dẫn 3 module phần cứng lõi đại diện cho chuyển miền xung nhịp CDC (\texttt{async\_fifo.v}), tầng bảo vệ an toàn (\texttt{motor\_safety\_wrapper.v}), lõi điều chế PWM -- cầu H (\texttt{motor\_ctrl\_core.v}) cùng tệp ràng buộc chân và định thời toàn hệ thống (\texttt{arty\_a7\_35t\_rtl.xdc}). Toàn bộ 14 module còn lại và testbench kiểm thử đầy đủ được lưu trữ trong thư mục \nolinkurl{rtl/} và \nolinkurl{sim/} của dự án.
+
+\subsection*{async\_fifo.v -- Bộ đệm FIFO bất đồng bộ mã Gray (CDC)}
+\lstinputlisting[style=verilogstyle]{code_clean/async_fifo.v}
+
+\subsection*{motor\_safety\_wrapper.v -- Tầng bảo vệ đảo chiều 150\,ms, E-Stop và Watchdog}
+\lstinputlisting[style=verilogstyle]{code_clean/motor_safety_wrapper.v}
+
+\subsection*{motor\_ctrl\_core.v -- Lõi PWM 20\,kHz, FSM cầu H dead-time 2,0\,$\mu$s và chốt lỗi WDT}
+\lstinputlisting[style=verilogstyle]{code_clean/motor_ctrl_core.v}
+
+\subsection*{arty\_a7\_35t\_rtl.xdc -- Ràng buộc 31 chân vật lý, 3 miền xung nhịp và IOB/MII}
+\lstinputlisting[style=cmdbox]{code_clean/arty_a7_35t_rtl.xdc}

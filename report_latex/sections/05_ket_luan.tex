@@ -1,0 +1,47 @@
+% =============================================================================
+% PHẦN 5: ĐÁNH GIÁ VÀ KẾT LUẬN
+% =============================================================================
+\section{Đánh giá và kết luận}
+
+\subsection{Đối chiếu với mục tiêu}
+
+Bảng~\ref{tab:eval} tổng hợp mức độ hoàn thành các mục tiêu thiết kế ban đầu kèm bằng chứng xác minh tương ứng trong mô phỏng và thực nghiệm.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}lXc@{}}
+\toprule
+\textbf{Mục tiêu đề ra} & \textbf{Bằng chứng xác minh (Mô phỏng \& Phần cứng)} & \textbf{Trạng thái} \\
+\midrule
+Giao tiếp MII 100BASE-TX, MDIO \& CDC Gray FIFO & \nolinkurl{clock_interaction.rpt} sạch (0 lỗi CDC), \texttt{LD0\_G} sáng xanh trên kit & Hoàn thành \\
+Chồng mạng ARP / IPv4 / ICMP / UDP & XSim Test 3--5, \texttt{ping} 0\,\% loss, Wireshark bắt đủ khung hợp lệ & Hoàn thành \\
+Giao thức cổng 5005 + CRC-16 + ACK 20\,B & XSim Test 6a--6j, \texttt{hw\_verify.py} 21/21 PASS, 200/200 ACK, RTT TB 0,127\,ms & Hoàn thành \\
+PWM 20\,kHz + Dead-time + Pause 150\,ms + WDT + \texttt{BTN0} & XSim Test 7--9, Oscilloscope 25/50/75\,\%, ảnh kit \texttt{LD4..LD7}, UART 5 dòng & Hoàn thành \\
+Tài nguyên, công suất và đóng định thời & 2.121\,LUT (10,20\,\%), 1,5\,BRAM, 0,190\,W, WNS = $+0,944$\,ns, 0 lỗi routing & Hoàn thành \\
+\bottomrule
+\end{tabularx}
+\caption{Đối chiếu mức độ hoàn thành so với mục tiêu ban đầu}
+\label{tab:eval}
+\end{table}
+
+\subsection{Hạn chế của thiết kế hiện tại}
+
+\begin{enumerate}
+  \item \textbf{Tham số mạng cố định lúc tổng hợp:} Địa chỉ MAC/IP (\texttt{00:0A:35:00:01:02}, \texttt{192.168.1.10}) và cổng 5005/5006 khai báo bằng \texttt{localparam}, chưa hỗ trợ DHCP hoặc cấu hình đổi IP động.
+  \item \textbf{UDP TX Checksum đặt \texttt{0x0000}:} Dù hoàn toàn hợp lệ trong IPv4 theo RFC 768 \cite{rfc768} và giúp tối ưu độ trễ, một số tường lửa hoặc thiết bị trung gian cấu hình khắt khe có thể ưu tiên gói có UDP Checksum đầy đủ.
+  \item \textbf{Điều khiển tốc độ vòng hở:} Hệ thống hiện đặt trực tiếp chu kỳ PWM 0--100\,\%, chưa tích hợp hồi tiếp encoder để bù tải bằng vòng kín PID.
+  \item \textbf{Cảnh báo tối ưu DRC mức thấp:} Khối \texttt{DSP48E1} và con trỏ BRAM trong \texttt{async\_fifo} còn cảnh báo thông tin \texttt{DPOP-1/2} và \texttt{REQP-1839/1840} (có thể triệt tiêu hoàn toàn bằng cách đặt giá trị reset về 0 cho tầng ống dẫn DSP và chuyển sang reset đồng bộ cho con trỏ BRAM).
+\end{enumerate}
+
+\subsection{Hướng phát triển}
+
+\begin{itemize}
+  \item Bổ sung khối đọc encoder cầu phương (Quadrature Encoder Interface) và bộ điều khiển PID dấu phẩy tĩnh trên FPGA để ổn định tốc độ góc khi tải thay đổi.
+  \item Bổ sung tính tổng kiểm tra UDP chiều phát trong \texttt{eth\_tx\_builder} và mở rộng điều khiển đa trục động cơ độc lập nhờ phần lớn tài nguyên Artix-7 35T vẫn còn trống (gần 90\,\% LUT và 97\,\% BRAM).
+  \item Lưu trữ cấu hình IP/MAC vào bộ nhớ QSPI Flash trên board và hỗ trợ xác thực gói điều khiển (HMAC-SHA256) khi mở rộng ứng dụng vào mạng công nghiệp.
+\end{itemize}
+
+\subsection{Kết luận}
+
+Đề tài đã hoàn thành việc thiết kế, mô phỏng tự động và triển khai thực nghiệm trọn vẹn hệ thống điều khiển động cơ DC qua giao thức mạng Ethernet/UDP trên kit FPGA Digilent Arty A7-35T. Các kết quả kiểm chứng nhất quán từ mô phỏng XSim (56/56 PASS), triển khai trên Vivado (WNS = $+0,944$\,ns, 2.121\,LUT, 1,5\,BRAM, công suất 0,190\,W) cho đến đo kiểm thực tế trên phần cứng (\texttt{hw\_verify.py} 21/21 PASS, 200/200 ACK, RTT trung bình 0,127\,ms, phân tích Wireshark, giao diện GUI và dạng sóng PWM trên Oscilloscope) khẳng định tính đúng đắn, độ tin cậy cao và khả năng đáp ứng thời gian thực của thiết kế.

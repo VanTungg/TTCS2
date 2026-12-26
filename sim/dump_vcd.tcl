@@ -1,0 +1,30 @@
+open_vcd sim_waves.vcd
+log_vcd /tb_rtl_full_system/sys_clock
+log_vcd /tb_rtl_full_system/reset_n
+log_vcd /tb_rtl_full_system/btn0
+log_vcd /tb_rtl_full_system/eth_mii_rx_clk
+log_vcd /tb_rtl_full_system/eth_mii_rx_dv
+log_vcd /tb_rtl_full_system/eth_mii_rxd
+log_vcd /tb_rtl_full_system/eth_mii_tx_clk
+log_vcd /tb_rtl_full_system/eth_mii_tx_en
+log_vcd /tb_rtl_full_system/eth_mii_txd
+log_vcd /tb_rtl_full_system/motor_pwm_out
+log_vcd /tb_rtl_full_system/motor_in1
+log_vcd /tb_rtl_full_system/motor_in2
+log_vcd /tb_rtl_full_system/wdt_fault_led
+log_vcd /tb_rtl_full_system/board_leds
+log_vcd /tb_rtl_full_system/led0_b
+log_vcd /tb_rtl_full_system/ack_status
+log_vcd /tb_rtl_full_system/ack_dir
+log_vcd /tb_rtl_full_system/ack_duty
+log_vcd /tb_rtl_full_system/dut/u_motor_safety/stat_reversing
+log_vcd /tb_rtl_full_system/dut/u_motor_safety/cur_dir
+log_vcd /tb_rtl_full_system/dut/u_motor_safety/cur_duty
+log_vcd /tb_rtl_full_system/dut/u_motor_safety/btn_stable
+log_vcd /tb_rtl_full_system/dut/u_motor_safety/u_motor_core/state
+log_vcd /tb_rtl_full_system/dut/u_motor_proto/cmd_apply_en
+log_vcd /tb_rtl_full_system/dut/u_motor_proto/cmd_code
+log_vcd /tb_rtl_full_system/dut/u_motor_proto/ack_tx_valid
+run all
+close_vcd
+quit

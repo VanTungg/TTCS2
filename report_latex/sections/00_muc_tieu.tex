@@ -1,0 +1,66 @@
+% ==================== NOI DUNG BAO CAO ====================
+\pagestyle{fancy}
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\begin{center}
+  {\bfseries\Large BÁO CÁO KẾT QUẢ THỰC HIỆN ĐỀ TÀI\par}
+\end{center}
+\vspace{0.2cm}
+
+\tocsection{Mục tiêu và chuẩn bị}
+
+Báo cáo trình bày quá trình thiết kế, mô phỏng và triển khai thực nghiệm hệ thống điều khiển động cơ DC qua mạng Ethernet/UDP trên board FPGA Digilent Arty A7-35T (\texttt{xc7a35ticsg324-1L}). Toàn bộ luồng thu phát Ethernet MII, xử lý giao thức mạng, kiểm tra toàn vẹn dữ liệu và cơ chế điều khiển -- bảo vệ động cơ được tổ chức theo kiến trúc phần cứng số (RTL) bằng ngôn ngữ Verilog-2001. Các mục tiêu kỹ thuật cần đạt gồm:
+\begin{enumerate}
+  \item[a.] Thiết kế mạch giao tiếp lớp vật lý Ethernet MII 100BASE-TX (25\,MHz) và bộ điều khiển MDIO/MDC giám sát trạng thái liên kết của chip PHY TI DP83848J.
+  \item[b.] Xây dựng bộ đệm FIFO bất đồng bộ hai xung nhịp dùng con trỏ mã Gray để chuyển luồng khung Ethernet an toàn giữa ba miền xung nhịp \texttt{eth\_mii\_rx\_clk}, \texttt{clk\_sys} (100\,MHz) và \texttt{eth\_mii\_tx\_clk}.
+  \item[c.] Thiết kế chồng giao thức mạng lớp nhẹ hỗ trợ phân giải địa chỉ ARP, phản hồi ICMP Ping, Raw UDP Echo (cổng 5006) và giao thức điều khiển nhị phân UDP (cổng 5005) có kiểm tra CRC-16/CCITT-FALSE, lọc trùng số thứ tự \texttt{seq} và trả gói ACK 20\,byte.
+  \item[d.] Thiết kế lõi điều khiển động cơ PWM 20\,kHz và tầng bảo vệ an toàn phần cứng: thời gian chết (dead-time) 2,0\,$\mu$s, tự động nghỉ bảo vệ 150\,ms khi đảo chiều trực tiếp, Hardware Watchdog chốt lỗi và nút dừng khẩn cục bộ \texttt{BTN0}.
+  \item[e.] Tích hợp bộ phát nhật ký trạng thái qua cổng UART 115.200\,bps và đèn RGB \texttt{LD0} báo liên kết PHY cùng hoạt động thu gói.
+  \item[f.] Xây dựng testbench tự kiểm tra toàn hệ thống qua bus MII trên Vivado XSim và kiểm chứng thực nghiệm trên kit thật bằng \texttt{hw\_verify.py}, Wireshark, giao diện PC GUI và máy hiện sóng.
+\end{enumerate}
+
+\newpage
+\noindent\textbf{Thiết bị, công cụ và thông số hệ thống}
+
+Bảng~\ref{tab:prep} liệt kê phần cứng, thiết bị đo kiểm và phần mềm phục vụ triển khai, còn Bảng~\ref{tab:overview} tổng hợp các thông số kỹ thuật chính của hệ thống sau khi xác minh trên phần cứng.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Hạng mục} & \textbf{Thành phần sử dụng thực tế} \\
+\midrule
+Kit FPGA & Digilent Arty A7-35T (\texttt{xc7a35ticsg324-1L}), PHY TI DP83848J, cáp micro-USB \cite{dp83848,arty} \\
+Mạch công suất & Module cầu H L298N \cite{l298n}, động cơ DC giảm tốc, mạch hạ áp LM2596, nguồn DC, dây Pmod JA \\
+Đo kiểm & Máy hiện sóng số (đo xung PWM 20\,kHz tại chân \texttt{JA1}), dây mạng RJ45 Cat5e/Cat6 \\
+Phần mềm FPGA & AMD Xilinx Vivado / XSim v2025.2, công cụ nạp \texttt{xsdb.bat} (\texttt{program\_rtl\_arty35.bat}) \\
+Phần mềm PC & Python 3 (\texttt{hw\_verify.py}, \texttt{motor\_client\_gui.py}), Wireshark, Tera Term (115.200\,bps) \\
+Ngôn ngữ HDL & Verilog-2001 gồm 17 module tổng hợp được trong \nolinkurl{rtl/} và 1 testbench trong \nolinkurl{sim/} \\
+\bottomrule
+\end{tabularx}
+\caption{Thiết bị, công cụ và phần mềm phục vụ đề tài}
+\label{tab:prep}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Thông số} & \textbf{Giá trị xác minh từ mã nguồn và đo kiểm thực tế} \\
+\midrule
+Địa chỉ mạng FPGA & IP tĩnh \texttt{192.168.1.10}, MAC \texttt{00:0A:35:00:01:02}, cổng điều khiển 5005, Echo 5006 \\
+Địa chỉ mạng PC & IP tĩnh \texttt{192.168.1.100}, subnet mask \texttt{255.255.255.0} \\
+Giao tiếp Ethernet & MII 100BASE-TX (25\,MHz RX/TX), xung tham chiếu \texttt{eth\_ref\_clk} = 25,000\,MHz (0\,ppm) \\
+Xung nhịp hệ thống & \texttt{clk\_sys} = 100,000\,MHz sinh từ \texttt{MMCME2\_BASE} (VCO = 1.000\,MHz) \\
+Giao thức cổng 5005 & Gói lệnh 16\,byte (\texttt{0x4D43}), gói ACK 20\,byte (\texttt{0x4D41}), CRC-16/CCITT-FALSE \\
+Điều khiển động cơ & PWM 20\,kHz (5.000 chu kỳ ở 100\,MHz), bước 1\,\% = 50 chu kỳ, dead-time 2,0\,$\mu$s (200 chu kỳ) \\
+Bảo vệ an toàn & Nghỉ đảo chiều 150\,ms (15.000.000 chu kỳ), Watchdog 50--10.000\,ms, \texttt{BTN0} chống dội 20\,ms \\
+Giám sát phần cứng & UART 115.200\,bps (\texttt{CLKS\_PER\_BIT = 868}), LED \texttt{LD4..LD7}, \texttt{LD0\_G} (Link), \texttt{LD0\_B} (RX), \texttt{JA4} \\
+Kết quả kiểm chứng & XSim 56/56 PASS; \texttt{hw\_verify.py} 21/21 PASS; 200/200 ACK (0\,\% loss); RTT TB 0,127\,ms \\
+\bottomrule
+\end{tabularx}
+\caption{Thông số kỹ thuật tổng quan của hệ thống}
+\label{tab:overview}
+\end{table}

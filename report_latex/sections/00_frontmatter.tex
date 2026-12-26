@@ -1,0 +1,97 @@
+% ==================== TRANG BIA ====================
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{center}
+    {\fontsize{13}{16}\selectfont HỌC VIỆN KỸ THUẬT MẬT MÃ\par}
+    \vspace{0.6cm}
+    {\fontsize{12}{15}\selectfont KHOA ĐIỆN TỬ VI MẠCH\par}
+    \vspace{0.25cm}
+
+    \vfill
+    \begin{center}
+      \includegraphics[width=5cm]{logo_hvktmm}
+    \end{center}
+    \vspace*{0.5cm}
+
+    \noindent\rule{\textwidth}{1.2pt}
+    \vspace{0.5cm}
+
+    {\bfseries\fontsize{20}{24}\selectfont BÁO CÁO THỰC TẬP CƠ SỞ 2\par}
+    \vspace{0.4cm}
+    {\bfseries\fontsize{12}{16}\selectfont Đề tài: Nghiên cứu, thiết kế hệ thống điều khiển động cơ DC qua giao thức mạng UDP/Ethernet trên FPGA Arty A7-35T\par}
+    \vspace{0.6cm}
+
+    \noindent\rule{\textwidth}{1.2pt}
+    \vspace{0.5cm}
+
+    {\bfseries\fontsize{12}{15}\selectfont Môn học: Thực tập cơ sở 2\par}
+  \end{center}
+
+  \vspace{0.8cm}
+  \noindent
+  \begin{minipage}[t]{0.48\textwidth}
+    \begin{flushleft}
+      \textit{Sinh viên thực hiện:}\\
+      Trịnh Văn Tùng -- DT070249
+    \end{flushleft}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \begin{flushright}
+      \textit{Giảng viên hướng dẫn:}\\
+      Ths. Nguyễn Thanh Ngọc
+    \end{flushright}
+  \end{minipage}
+
+  \vspace{1.8cm}
+  \begin{center}
+    Hà Nội, Ngày 25 tháng 12 năm 2026\par
+  \end{center}
+\end{titlepage}
+
+% ==================== LOI CAM ON ====================
+\newpage
+\pagestyle{plain}
+\pagenumbering{roman}
+\setcounter{page}{1}
+\phantomsection
+\addcontentsline{toc}{section}{Lời cảm ơn}
+\begin{center}
+  {\bfseries\Large LỜI CẢM ƠN\par}
+\end{center}
+\vspace{0.5cm}
+
+Trước hết, em xin gửi lời cảm ơn chân thành tới Ban Giám đốc Học viện Kỹ thuật Mật mã cùng các thầy cô giảng viên Khoa Điện tử -- Vi mạch đã tạo điều kiện thuận lợi và truyền đạt cho em nền tảng kiến thức vững chắc về thiết kế vi mạch số, công nghệ FPGA và hệ thống nhúng trong suốt quá trình học tập tại trường.
+
+Đặc biệt, em xin bày tỏ lòng biết ơn sâu sắc tới giảng viên hướng dẫn \textbf{Ths. Nguyễn Thanh Ngọc} đã tận tình chỉ bảo, định hướng kiến trúc thiết kế và đóng góp nhiều ý kiến chuyên môn quý báu giúp em từng bước hoàn thiện từ khâu mô phỏng chức năng cho đến khi kiểm chứng thực nghiệm thành công hệ thống trên phần cứng thực tế.
+
+Do giới hạn về thời gian và kinh nghiệm thực tế, báo cáo khó tránh khỏi những thiếu sót nhất định; em rất mong nhận được những ý kiến đóng góp của thầy cô để có thể hoàn thiện hơn nữa kiến thức và sản phẩm của mình.
+
+\vspace{1.2cm}
+\hfill
+\begin{minipage}{0.45\textwidth}
+  \centering
+  \textit{Hà Nội, ngày 25 tháng 12 năm 2026}\\[0.2cm]
+  \textbf{Sinh viên thực hiện}\\[1.2cm]
+  Trịnh Văn Tùng
+\end{minipage}
+
+% ==================== MUC LUC ====================
+\newpage
+\renewcommand{\contentsname}{\hfill\bfseries\Large MỤC LỤC\hfill}
+{\setlength{\parskip}{0pt}\setstretch{1.03}\tableofcontents}
+
+% ==================== DANH MUC HINH ANH ====================
+\newpage
+\phantomsection
+\addcontentsline{toc}{section}{Danh mục hình ảnh}
+\renewcommand{\listfigurename}{\hfill\bfseries\Large DANH MỤC HÌNH ẢNH\hfill}
+{\setlength{\parskip}{3pt}\setstretch{1.15}\listoffigures}
+
+% ==================== DANH MUC BANG BIEU ====================
+\newpage
+\phantomsection
+\addcontentsline{toc}{section}{Danh mục bảng biểu}
+\renewcommand{\listtablename}{\hfill\bfseries\Large DANH MỤC BẢNG BIỂU\hfill}
+{\setlength{\parskip}{3pt}\setstretch{1.15}\listoftables}
+\newpage
