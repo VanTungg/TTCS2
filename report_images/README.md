@@ -52,4 +52,4 @@ Thư mục này lưu trữ **36 ảnh bằng chứng (`01`..`36`)** cùng video 
 | **34** | `34_scope_pwm_20khz_25pct.jpg` | Oscilloscope (`JA1 / G13`) | Dạng sóng PWM chân ENA (`f ≈ 20 kHz`, `Duty = 25%`). |
 | **35** | `35_scope_pwm_20khz_50pct.jpg` | Oscilloscope (`JA1 / G13`) | Dạng sóng PWM chân ENA (`f ≈ 20 kHz`, `Duty = 50%`). |
 | **36** | `36_scope_pwm_20khz_75pct.jpg` | Oscilloscope (`JA1 / G13`) | Dạng sóng PWM chân ENA (`f ≈ 20 kHz`, `Duty = 75%`). |
-| **Video** | `Video Demo HeThong.mp4` | Thực nghiệm trên kit | Video quay trực tiếp quá trình điều khiển thuận, nghịch, dừng và trạng thái LED trên kit — Xem trực tuyến: https://youtube.com/shorts/pIYh-B-1r1E |
+| **Video** | `Video_Demo_HeThong_Edited.mp4` | Thực nghiệm trên kit | Video quay trực tiếp quá trình điều khiển thuận, nghịch, dừng và trạng thái LED trên kit — Xem trực tuyến: https://youtube.com/shorts/6-dGr7XWVW0 |

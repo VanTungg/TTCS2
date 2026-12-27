@@ -24,7 +24,7 @@ Thiết kế và triển khai hệ thống điều khiển động cơ DC qua m�
 - **Kiểm chứng trên kit thực tế (`hw_verify.py`, Wireshark, PC GUI, Oscilloscope):** `21/21` bài kiểm tra đạt, `200/200` ACK (`0%` mất gói), RTT trung bình `0,127 ms` (`min = 0,110 ms`, `max = 0,243 ms`), xung PWM `20 kHz` đo chính xác ở các mức `25%`, `50%`, `75%`.
 
 ## Video kiểm thử thực tế
-- Video vận hành hệ thống trên kit Digilent Arty A7-35T + L298N: https://youtube.com/shorts/pIYh-B-1r1E *(bản gốc lưu tại `report_images/Video Demo HeThong.mp4`)*
+- Video vận hành hệ thống trên kit Digilent Arty A7-35T + L298N: https://youtube.com/shorts/6-dGr7XWVW0 *(bản lưu tại `report_images/Video_Demo_HeThong_Edited.mp4`)*
 
 ## Cấu trúc thư mục
 - `rtl/`: 17 module Verilog-2001 tổng hợp được (`top_rtl_motor_eth.v` là khối đỉnh).
