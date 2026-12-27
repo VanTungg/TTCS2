@@ -5,7 +5,7 @@
 
 \subsection{Đấu nối phần cứng và gán chân trên Arty A7-35T}
 
-Board Digilent Arty A7-35T kết nối với module cầu H L298N qua cổng \texttt{Pmod JA} (\texttt{JA1..JA3} cấp cho \texttt{ENA}, \texttt{IN1}, \texttt{IN2}; \texttt{JA4} ra LED báo lỗi WDT ngoài), cấp nguồn động cơ qua mạch hạ áp LM2596, tháo jumper \texttt{ENA} trên L298N để điều tốc bằng PWM 20\,kHz và nối chung GND giữa Arty A7, L298N và nguồn (Hình~\ref{fig:hw_wiring}). Toàn bộ 31 chân vật lý sử dụng chuẩn \texttt{LVCMOS33} trong \nolinkurl{constrs/arty_a7_35t_rtl.xdc} (Bảng~\ref{tab:pinmap} và Hình~\ref{fig:vivado_io_sched}b).
+Board Digilent Arty A7-35T kết nối với module cầu H L298N qua cổng \texttt{Pmod JA}, trong đó \texttt{JA1..JA3} cấp cho \texttt{ENA}, \texttt{IN1}, \texttt{IN2} còn \texttt{JA4} xuất ra LED báo lỗi Watchdog ngoài. Động cơ được cấp nguồn qua mạch hạ áp LM2596, đồng thời tháo jumper \texttt{ENA} trên L298N để điều tốc bằng PWM 20\,kHz và nối chung GND giữa Arty A7, L298N và nguồn như Hình~\ref{fig:hw_wiring}. Toàn bộ 31 chân vật lý sử dụng chuẩn \texttt{LVCMOS33} trong \nolinkurl{constrs/arty_a7_35t_rtl.xdc}, liệt kê tại Bảng~\ref{tab:pinmap} và Hình~\ref{fig:vivado_io_sched}b.
 
 \begin{figure}[H]
 \centering
@@ -67,7 +67,7 @@ Board LEDs & \texttt{board\_leds[3:0]}, \texttt{led0\_g}, \texttt{led0\_b} & out
 
 \subsection{Quy trình Vivado và ràng buộc định thời XDC}
 
-Dự án được xây dựng lặp lại hoàn toàn bằng kịch bản \nolinkurl{scripts/build_rtl_project.tcl} trên Vivado v2025.2 (\texttt{xc7a35ticsg324-1L}), chạy tổng hợp, Implementation và xuất tệp \nolinkurl{top_rtl_motor_eth.bit} cùng 5 báo cáo trong \nolinkurl{reports/}. Ngoài ràng buộc 3 miền xung nhịp bất đồng bộ và đóng gói flip-flop MII vào IOB, XDC còn khai báo biên trễ đầu vào/ra chuẩn IEEE 802.3 MII (25\,MHz) và \texttt{set\_false\_path} cho các chân nút nhấn/LED/UART tốc độ chậm:
+Dự án được xây dựng lặp lại hoàn toàn bằng kịch bản \nolinkurl{scripts/build_rtl_project.tcl} trên Vivado v2025.2 cho linh kiện \texttt{xc7a35ticsg324-1L}, thực hiện tổng hợp, Implementation và xuất tệp \nolinkurl{top_rtl_motor_eth.bit} cùng 5 báo cáo trong thư mục \nolinkurl{reports/}. Ngoài ràng buộc 3 miền xung nhịp bất đồng bộ và đóng gói flip-flop MII vào IOB, tệp XDC còn khai báo biên trễ đầu vào/ra 25\,MHz theo chuẩn IEEE 802.3 MII cùng \texttt{set\_false\_path} cho các chân nút nhấn, LED và UART tốc độ chậm:
 
 \begin{lstlisting}[style=cmdbox]
 create_clock -add -name sys_clk_pin    -period 10.000 -waveform {0 5}  [get_ports { sys_clock }];
@@ -83,7 +83,7 @@ set_output_delay -clock eth_tx_clk_pin -max 12.000 [get_ports { eth_mii_tx_en et
 
 \subsection{Tài nguyên, công suất và định thời trên Artix-7 35T}
 
-Sau Implementation trên Vivado 2025.2, toàn bộ 8.688 đường định thời đóng sạch với biên dự phòng lớn (WNS = $+0,944$\,ns, WHS = $+0,059$\,ns, WPWS = $+3,000$\,ns, 0 lỗi routing). Phân rã tài nguyên chi tiết theo module (Hình~\ref{fig:vivado_reports}a) cho thấy các khối chiếm nhiều LUT nhất là \texttt{u\_rx\_parser} (515\,LUT, 687\,FF), \texttt{u\_tx\_builder} (339\,LUT, 308\,FF), \texttt{u\_motor\_proto} (276\,LUT, 522\,FF) và \texttt{u\_motor\_safety} (242\,LUT, 237\,FF, 1\,DSP48E1); hai FIFO bất đồng bộ chỉ tốn 22\,LUT mỗi khối cùng 1\,\texttt{RAMB36E1} và 1\,\texttt{RAMB18E1}. Về tiêu thụ năng lượng (Hình~\ref{fig:vivado_reports}c), tổng công suất chip đạt 0,190\,W (công suất tĩnh 0,062\,W, công suất động 0,128\,W, trong đó riêng khối \texttt{MMCME2} chiếm 0,106\,W còn toàn bộ logic số, BRAM và đường truyền tín hiệu chỉ tiêu thụ khoảng 0,010\,W). Bảng~\ref{tab:fpga_metrics} tổng hợp đầy đủ các thông số thực thi sau định tuyến.
+Sau Implementation trên Vivado 2025.2, toàn bộ 8.688 đường định thời đóng sạch với biên dự phòng lớn: WNS = $+0{,}944$\,ns, WHS = $+0{,}059$\,ns, WPWS = $+3{,}000$\,ns và 0 lỗi định tuyến. Kết quả phân rã tài nguyên theo module ở Hình~\ref{fig:vivado_reports}a cho thấy các khối chiếm nhiều LUT nhất là \texttt{u\_rx\_parser} với 515\,LUT và 687\,FF, \texttt{u\_tx\_builder} với 339\,LUT và 308\,FF, \texttt{u\_motor\_proto} với 276\,LUT và 522\,FF, cùng \texttt{u\_motor\_safety} với 242\,LUT, 237\,FF và 1\,DSP48E1; hai FIFO bất đồng bộ chỉ tốn 22\,LUT mỗi khối bên cạnh 1\,\texttt{RAMB36E1} và 1\,\texttt{RAMB18E1}. Về tiêu thụ năng lượng trên Hình~\ref{fig:vivado_reports}c, tổng công suất chip đạt 0,190\,W, gồm 0,062\,W công suất tĩnh và 0,128\,W công suất động; riêng khối \texttt{MMCME2} chiếm 0,106\,W, còn toàn bộ logic số, BRAM và đường truyền tín hiệu chỉ tiêu thụ khoảng 0,010\,W. Bảng~\ref{tab:fpga_metrics} tổng hợp đầy đủ các thông số thực thi sau định tuyến.
 
 \begin{table}[H]
 \centering
@@ -98,15 +98,15 @@ Block RAM Tile & 1,5 & 50 & 3,00\,\% & 1 \texttt{RAMB36E1} (\texttt{u\_rx\_fifo}
 DSP48E1 & 1 & 90 & 1,11\,\% & Bộ nhân tính ngưỡng Watchdog trong \texttt{u\_motor\_safety} \\
 Bonded IOB & 31 & 210 & 14,76\,\% & 6 \texttt{ILOGIC} + 6 \texttt{OLOGIC} (gồm 1 \texttt{ODDR} cho \texttt{eth\_ref\_clk}) \\
 Clocking (MMCM / BUFG) & 1 / 5 & 5 / 32 & 20,00 / 15,63\,\% & 1 \texttt{MMCME2\_ADV} (ánh xạ từ \texttt{MMCME2\_BASE}) sinh 100/25\,MHz + 5 mạng xung \texttt{BUFG} \\
-Tổng công suất chip & 0,190\,W & --- & --- & Động 0,128\,W, Tĩnh 0,062\,W, nhiệt độ $T_j = 25,9\,^\circ$C \\
-Định thời tĩnh (8.688 đường) & Đạt & --- & 0 lỗi & WNS = $+0,944$\,ns, WHS = $+0,059$\,ns, WPWS = $+3,000$\,ns \\
+Tổng công suất chip & 0,190\,W & --- & --- & Động 0,128\,W, Tĩnh 0,062\,W, nhiệt độ $T_j = 25{,}9\,^\circ$C \\
+Định thời tĩnh (8.688 đường) & Đạt & --- & 0 lỗi & WNS = $+0{,}944$\,ns, WHS = $+0{,}059$\,ns, WPWS = $+3{,}000$\,ns \\
 \bottomrule
 \end{tabularx}
 \caption{Tổng hợp tài nguyên, công suất và định thời sau Implementation trên Artix-7 35T}
 \label{tab:fpga_metrics}
 \end{table}
 
-Trong báo cáo DRC (\nolinkurl{reports/drc.rpt}), mạch không có lỗi nghiêm trọng (0 Error), chỉ còn các cảnh báo tối ưu mức độ thông tin: \texttt{DPOP-1/DPOP-2} (\texttt{MREG=0, PREG=0} trên \texttt{u\_motor\_safety/wdt\_mul\_p1} do giá trị reset mặc định khác 0 khiến thanh ghi ống dẫn đặt ngoài khối DSP) và \texttt{REQP-1839/1840} (khuyến nghị dùng reset đồng bộ cho con trỏ địa chỉ BRAM thay vì reset bất đồng bộ). Cả hai không ảnh hưởng tới hoạt động vì con trỏ FIFO đã có mạch đồng bộ nhả reset riêng theo từng miền và thiết kế vẫn đạt biên WNS = $+0,944$\,ns.
+Trong báo cáo DRC tại \nolinkurl{reports/drc.rpt}, mạch không có lỗi nghiêm trọng mà chỉ còn các cảnh báo tối ưu mức độ thông tin. Cụ thể, cảnh báo \texttt{DPOP-1/DPOP-2} phát sinh do giá trị reset mặc định khác 0 trên \texttt{u\_motor\_safety/wdt\_mul\_p1} khiến \texttt{MREG=0, PREG=0} và thanh ghi ống dẫn đặt ngoài khối DSP, còn \texttt{REQP-1839/1840} khuyến nghị dùng reset đồng bộ cho con trỏ địa chỉ BRAM thay vì reset bất đồng bộ. Cả hai đều không ảnh hưởng tới hoạt động vì con trỏ FIFO đã có mạch đồng bộ nhả reset riêng theo từng miền và thiết kế vẫn đạt biên WNS = $+0{,}944$\,ns.
 
 \begin{figure}[H]
 \centering
@@ -148,13 +148,13 @@ Trong báo cáo DRC (\nolinkurl{reports/drc.rpt}), mạch không có lỗi nghi�
 \begin{subfigure}[t]{0.95\textwidth}
   \centering
   \imgbox[\textwidth]{07_vivado_timing_summary.png}
-  \caption{Timing Summary (WNS = $+0,944$\,ns, WHS = $+0,059$\,ns, WPWS = $+3,000$\,ns)}
+  \caption{Timing Summary (WNS = $+0{,}944$\,ns, WHS = $+0{,}059$\,ns, WPWS = $+3{,}000$\,ns)}
 \end{subfigure}
 \\[6pt]
 \begin{subfigure}[t]{0.515\textwidth}
   \centering
   \imgbox[\textwidth]{06_vivado_power_report.png}
-  \caption{Power Report (0,190\,W, $T_j = 25,9\,^\circ$C)}
+  \caption{Power Report (0,190\,W, $T_j = 25{,}9\,^\circ$C)}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.455\textwidth}
@@ -170,10 +170,10 @@ Trong báo cáo DRC (\nolinkurl{reports/drc.rpt}), mạch không có lỗi nghi�
 
 Sau khi thiết lập IP tĩnh PC là \texttt{192.168.1.100 / 255.255.255.0} (Hình~\ref{fig:net_bringup}a) và nạp tệp bitstream bằng kịch bản \nolinkurl{scripts/program_rtl_arty35.bat} (Hình~\ref{fig:net_bringup}b), hệ thống lập tức hoạt động:
 \begin{itemize}
-  \item Lệnh \texttt{ping 192.168.1.10 -n 4} đạt 0\,\% mất gói (\texttt{TTL=64}), bảng \texttt{arp -a} xác nhận ánh xạ MAC \texttt{00-0a-35-00-01-02} (Hình~\ref{fig:net_bringup}c).
-  \item Cửa sổ Tera Term (\texttt{COM17}, 115.200\,bps) hiển thị đầy đủ 5 thông điệp trạng thái hệ thống từ \texttt{uart\_status\_tx} (Hình~\ref{fig:net_bringup}d).
-  \item Chương trình kiểm chứng tự động \texttt{hw\_verify.py} vượt qua toàn bộ \textbf{21/21 phép kiểm tra} (Stage A--E), tỉ lệ ACK đạt \textbf{200/200 (100,00\,\%)} với RTT \textbf{min = 0,110\,ms, avg = 0,127\,ms, p50 = 0,118\,ms, p95 = 0,158\,ms, p99 = 0,230\,ms, max = 0,243\,ms} (Hình~\ref{fig:hw_verify_ws}a).
-  \item Phân tích Wireshark xác nhận chuẩn từng byte: ARP Reply và ICMP Echo Reply (\texttt{ttl=64}, Hình~\ref{fig:hw_verify_ws}b); gói lệnh UDP 5005 dài 16\,byte chứa header \texttt{4d 43} (``MC'', Hình~\ref{fig:hw_verify_ws}c) và gói ACK 20\,byte từ FPGA chứa header \texttt{4d 41} (``MA''), \texttt{TTL = 0x40} (64), \texttt{UDP Checksum = 0x0000} (Hình~\ref{fig:hw_verify_ws}d).
+  \item Lệnh \texttt{ping 192.168.1.10 -n 4} đạt 0\,\% mất gói với \texttt{TTL=64}, còn lệnh \texttt{arp -a} xác nhận ánh xạ sang MAC \texttt{00-0a-35-00-01-02} như Hình~\ref{fig:net_bringup}c.
+  \item Cửa sổ Tera Term trên cổng \texttt{COM17} tốc độ 115.200\,bps hiển thị đầy đủ 5 thông điệp trạng thái hệ thống từ \texttt{uart\_status\_tx} ở Hình~\ref{fig:net_bringup}d.
+  \item Chương trình kiểm chứng tự động \texttt{hw\_verify.py} vượt qua toàn bộ \textbf{21/21 phép kiểm tra} từ Stage A đến Stage E, tỉ lệ ACK đạt \textbf{200/200 (100,00\,\%)} với phân bố RTT \textbf{min = 0,110\,ms, avg = 0,127\,ms, p50 = 0,118\,ms, p95 = 0,158\,ms, p99 = 0,230\,ms, max = 0,243\,ms} tại Hình~\ref{fig:hw_verify_ws}a.
+  \item Phân tích Wireshark xác nhận chuẩn từng byte: Hình~\ref{fig:hw_verify_ws}b ghi nhận gói ARP Reply và ICMP Echo Reply có \texttt{ttl=64}; Hình~\ref{fig:hw_verify_ws}c hiển thị gói lệnh UDP 5005 dài 16\,byte chứa header \texttt{4d 43} là chuỗi ``MC''; còn Hình~\ref{fig:hw_verify_ws}d cho thấy gói ACK 20\,byte từ FPGA mang header \texttt{4d 41} là chuỗi ``MA'', \texttt{TTL = 0x40} bằng 64 và \texttt{UDP Checksum = 0x0000}.
 \end{itemize}
 
 \begin{figure}[H]

@@ -11,7 +11,7 @@ Thư mục này lưu trữ **36 ảnh bằng chứng (`01`..`36`)** cùng video 
 | **03** | `03_vivado_impl_device.png` | Implemented Design → Device | Phân bố vật lý trên die `xc7a35ticsg324-1L` (vùng `X0Y0/X0Y1/X1Y1`). |
 | **04** | `04_vivado_summary_design_runs.png` | Project Summary + Design Runs | Tổng quan tài nguyên (`2.121 LUT / 10%`, `2.623 FF / 6%`, `1,5 BRAM / 3%`, `1 DSP / 1%`), `0,190 W`, `WNS +0,944 ns`, `0` lỗi routing. |
 | **05** | `05_vivado_utilization_hierarchy.png` | Implemented → Utilization | Phân rã tài nguyên theo từng module (`u_rx_parser`, `u_tx_builder`, `u_motor_proto`, `u_motor_safety`, `async_fifo`). |
-| **06** | `06_vivado_power_report.png` | Implemented → Power | Báo cáo công suất (`Total = 0,190 W`, Dynamic `0,128 W`, Static `0,062 W`, $T_j = 25,9\,^\circ\text{C}$). |
+| **06** | `06_vivado_power_report.png` | Implemented → Power | Báo cáo công suất (`Total = 0,190 W`, Dynamic `0,128 W`, Static `0,062 W`, `Tj = 25,9 °C`). |
 | **07** | `07_vivado_timing_summary.png` | Implemented → Timing Summary | Tổng hợp định thời (`WNS = +0,944 ns`, `WHS = +0,059 ns`, `WPWS = +3,000 ns`, `0 / 8.688` endpoints lỗi). |
 | **08** | `08_vivado_clock_summary.png` | Implemented → Clock Summary | Thông số 3 miền xung nhịp (`sys_clk_pin` 100 MHz, `eth_rx_clk_pin` 25 MHz, `eth_tx_clk_pin` 25 MHz). |
 | **09** | `09_vivado_clock_interaction.png` | Implemented → Clock Interaction | Ma trận kiểm chứng CDC: nội miền `Clean/Timed` (MII RX `+6,842 ns`, MII TX `+18,737 ns`), liên miền `Async`. |

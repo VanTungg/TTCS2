@@ -5,9 +5,9 @@
 
 \subsection{Môi trường và phương pháp kiểm thử tự động}
 
-Toàn bộ thiết kế được kiểm chứng mức RTL bằng \textbf{Vivado XSim v2025.2} với testbench tự kiểm tra toàn hệ thống \nolinkurl{sim/tb_rtl_full_system.v} (cờ \texttt{SIM\_FAST\_CLK=1}). Testbench kích thích trực tiếp các chân MII vật lý với xung thu/phát 25\,MHz bất đồng bộ cùng \texttt{sys\_clock} 100\,MHz, tự đóng gói khung Ethernet/ARP/IPv4/ICMP/UDP hợp lệ và lỗi, tự bắt toàn bộ khung phát từ \texttt{eth\_mii\_txd} để kiểm tra độ dài tối thiểu 64\,byte và tính đúng đắn của 4\,byte FCS CRC-32.
+Toàn bộ thiết kế được kiểm chứng mức RTL bằng \textbf{Vivado XSim v2025.2} với testbench tự kiểm tra toàn hệ thống \nolinkurl{sim/tb_rtl_full_system.v} đặt cờ \texttt{SIM\_FAST\_CLK=1}. Testbench kích thích trực tiếp các chân MII vật lý với xung thu/phát 25\,MHz bất đồng bộ cùng \texttt{sys\_clock} 100\,MHz, tự đóng gói khung Ethernet/ARP/IPv4/ICMP/UDP hợp lệ và lỗi, tự bắt toàn bộ khung phát từ \texttt{eth\_mii\_txd} để kiểm tra độ dài tối thiểu 64\,byte và tính đúng đắn của 4\,byte FCS CRC-32.
 
-Với bộ tham số rút gọn định thời (\texttt{REV\_PAUSE\_CYC = 4000}, \texttt{WDT\_CYCLES\_PER\_MS = 200}, \texttt{BTN\_DEBOUNCE\_CYC = 16}), toàn bộ 56 phép kiểm tra trong khoảng 732,46\,$\mu$s đều vượt qua với kết quả \texttt{SUMMARY: 56 PASSED, 0 FAILED} (trích \nolinkurl{reports/xsim_56pass.log}), tóm tắt trong Bảng~\ref{tab:xsim_summary}.
+Với bộ tham số rút gọn định thời gồm \texttt{REV\_PAUSE\_CYC = 4000}, \texttt{WDT\_CYCLES\_PER\_MS = 200} và \texttt{BTN\_DEBOUNCE\_CYC = 16}, toàn bộ 56 phép kiểm tra trong khoảng 732,46\,$\mu$s đều vượt qua với kết quả \texttt{SUMMARY: 56 PASSED, 0 FAILED} ghi trong \nolinkurl{reports/xsim_56pass.log} và tóm tắt ở Bảng~\ref{tab:xsim_summary}.
 
 \begin{table}[H]
 \centering
@@ -53,7 +53,7 @@ Hình~\ref{fig:sim_net_err}a xác nhận quá trình phản hồi ARP, ICMP Ping
 \label{fig:sim_net_err}
 \end{figure}
 
-Hình~\ref{fig:sim_safety}a thể hiện tình huống đảo chiều trực tiếp FWD $\rightarrow$ REV: cờ \texttt{stat\_reversing} lập tức lên 1 để ngắt cầu H trong khoảng nghỉ bảo vệ; lệnh REV 75\,\% gửi xen giữa chỉ cập nhật \texttt{pending\_duty} mà không phá vỡ thời gian nghỉ. Hình~\ref{fig:sim_safety}b xác nhận chu trình ngắt Watchdog (\texttt{wdt\_fault\_led = 1}, \texttt{ack\_status = 08}), phục hồi bằng \texttt{CMD\_CLEAR\_FAULT}, khóa động cơ khi giữ \texttt{btn0 = 1} và thả gói IPv4 phân mảnh (\texttt{MF = 1}). Hình~\ref{fig:sim_overview} trình bày toàn cảnh mô phỏng 732,46\,$\mu$s với \texttt{pass\_cnt = 56}, \texttt{err\_cnt = 0}.
+Hình~\ref{fig:sim_safety}a thể hiện tình huống đảo chiều trực tiếp FWD $\rightarrow$ REV: cờ \texttt{stat\_reversing} lập tức lên 1 để ngắt cầu H trong khoảng nghỉ bảo vệ, còn lệnh REV 75\,\% gửi xen giữa chỉ cập nhật \texttt{pending\_duty} mà không phá vỡ thời gian nghỉ. Hình~\ref{fig:sim_safety}b xác nhận chu trình ngắt Watchdog làm sáng \texttt{wdt\_fault\_led = 1} với \texttt{ack\_status = 08}, phục hồi bằng \texttt{CMD\_CLEAR\_FAULT}, khóa động cơ khi giữ \texttt{btn0 = 1} và thả gói IPv4 phân mảnh có \texttt{MF = 1}. Hình~\ref{fig:sim_overview} trình bày toàn cảnh mô phỏng 732,46\,$\mu$s với kết quả \texttt{pass\_cnt = 56}, \texttt{err\_cnt = 0}.
 
 \begin{figure}[H]
 \centering

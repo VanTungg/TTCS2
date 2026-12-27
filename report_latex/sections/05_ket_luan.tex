@@ -18,7 +18,7 @@ Giao tiếp MII 100BASE-TX, MDIO \& CDC Gray FIFO & \nolinkurl{clock_interaction
 Chồng mạng ARP / IPv4 / ICMP / UDP & XSim Test 3--5, \texttt{ping} 0\,\% loss, Wireshark bắt đủ khung hợp lệ & Hoàn thành \\
 Giao thức cổng 5005 + CRC-16 + ACK 20\,B & XSim Test 6a--6j, \texttt{hw\_verify.py} 21/21 PASS, 200/200 ACK, RTT TB 0,127\,ms & Hoàn thành \\
 PWM 20\,kHz + Dead-time + Pause 150\,ms + WDT + \texttt{BTN0} & XSim Test 7--9, Oscilloscope 25/50/75\,\%, ảnh kit \texttt{LD4..LD7}, UART 5 dòng & Hoàn thành \\
-Tài nguyên, công suất và đóng định thời & 2.121\,LUT (10,20\,\%), 1,5\,BRAM, 0,190\,W, WNS = $+0,944$\,ns, 0 lỗi routing & Hoàn thành \\
+Tài nguyên, công suất và đóng định thời & 2.121\,LUT (10,20\,\%), 1,5\,BRAM, 0,190\,W, WNS = $+0{,}944$\,ns, 0 lỗi routing & Hoàn thành \\
 \bottomrule
 \end{tabularx}
 \caption{Đối chiếu mức độ hoàn thành so với mục tiêu ban đầu}
@@ -28,21 +28,21 @@ Tài nguyên, công suất và đóng định thời & 2.121\,LUT (10,20\,\%), 1
 \subsection{Hạn chế của thiết kế hiện tại}
 
 \begin{enumerate}
-  \item \textbf{Tham số mạng cố định lúc tổng hợp:} Địa chỉ MAC/IP (\texttt{00:0A:35:00:01:02}, \texttt{192.168.1.10}) và cổng 5005/5006 khai báo bằng \texttt{localparam}, chưa hỗ trợ DHCP hoặc cấu hình đổi IP động.
+  \item \textbf{Tham số mạng cố định lúc tổng hợp:} Địa chỉ MAC \texttt{00:0A:35:00:01:02}, địa chỉ IP \texttt{192.168.1.10} cùng hai cổng dịch vụ 5005 và 5006 đang được khai báo bằng \texttt{localparam}, chưa hỗ trợ cấp phát động DHCP hoặc thay đổi IP khi vận hành.
   \item \textbf{UDP TX Checksum đặt \texttt{0x0000}:} Dù hoàn toàn hợp lệ trong IPv4 theo RFC 768 \cite{rfc768} và giúp tối ưu độ trễ, một số tường lửa hoặc thiết bị trung gian cấu hình khắt khe có thể ưu tiên gói có UDP Checksum đầy đủ.
   \item \textbf{Điều khiển tốc độ vòng hở:} Hệ thống hiện đặt trực tiếp chu kỳ PWM 0--100\,\%, chưa tích hợp hồi tiếp encoder để bù tải bằng vòng kín PID.
-  \item \textbf{Cảnh báo tối ưu DRC mức thấp:} Khối \texttt{DSP48E1} và con trỏ BRAM trong \texttt{async\_fifo} còn cảnh báo thông tin \texttt{DPOP-1/2} và \texttt{REQP-1839/1840}. Trong phiên bản hiện tại, hai cảnh báo này được giữ nguyên để bảo toàn tính nhất quán tuyệt đối giữa mã nguồn RTL, các báo cáo Vivado và tệp bitstream đã kiểm chứng trên kit thật; chúng sẽ được triệt tiêu hoàn toàn ở phiên bản kế tiếp bằng cách đặt giá trị reset về 0 cho tầng ống dẫn DSP và chuyển sang reset đồng bộ cho con trỏ BRAM.
+  \item \textbf{Cảnh báo tối ưu DRC mức thấp:} Khối \texttt{DSP48E1} và con trỏ BRAM trong \texttt{async\_fifo} vẫn còn cảnh báo thông tin \texttt{DPOP-1/2} và \texttt{REQP-1839/1840} do thanh ghi ống dẫn DSP khởi tạo khác 0 và con trỏ dùng reset bất đồng bộ. Các cảnh báo này không ảnh hưởng tới hoạt động mạch và sẽ được triệt tiêu triệt để ở phiên bản kế tiếp bằng cách đặt giá trị reset về 0 cho tầng ống dẫn DSP kết hợp chuyển sang reset đồng bộ cho con trỏ BRAM.
   \item \textbf{Phạm vi đo kiểm máy hiện sóng:} Thiết bị đo thực tế mới ghi nhận dạng sóng đơn kênh xung PWM 20\,kHz tại chân \texttt{JA1}; hai quá trình chuyển tiếp 2\,$\mu$s dead-time và 150\,ms nghỉ đảo chiều giữa \texttt{IN1}/\texttt{IN2} hiện mới được kiểm chứng qua dạng sóng mô phỏng XSim và quan sát trên kit, sẽ được bổ sung đo chụp đồng thời đa kênh ở bước phát triển tiếp theo.
 \end{enumerate}
 
 \subsection{Hướng phát triển}
 
 \begin{itemize}
-  \item Bổ sung khối đọc encoder cầu phương (Quadrature Encoder Interface) và bộ điều khiển PID dấu phẩy tĩnh trên FPGA để ổn định tốc độ góc khi tải thay đổi.
-  \item Bổ sung tính tổng kiểm tra UDP chiều phát trong \texttt{eth\_tx\_builder} và mở rộng điều khiển đa trục động cơ độc lập nhờ phần lớn tài nguyên Artix-7 35T vẫn còn trống (gần 90\,\% LUT và 97\,\% BRAM).
-  \item Lưu trữ cấu hình IP/MAC vào bộ nhớ QSPI Flash trên board và hỗ trợ xác thực gói điều khiển (HMAC-SHA256) khi mở rộng ứng dụng vào mạng công nghiệp.
+  \item Bổ sung khối đọc encoder cầu phương Quadrature Encoder Interface và bộ điều khiển PID dấu phẩy tĩnh trên FPGA để ổn định tốc độ góc khi tải thay đổi.
+  \item Bổ sung tính tổng kiểm tra UDP chiều phát trong \texttt{eth\_tx\_builder} và mở rộng điều khiển đa trục động cơ độc lập, tận dụng phần lớn tài nguyên Artix-7 35T còn trống là gần 90\,\% LUT và 97\,\% BRAM.
+  \item Lưu trữ cấu hình IP và MAC vào bộ nhớ QSPI Flash trên board, đồng thời hỗ trợ xác thực gói điều khiển HMAC-SHA256 khi mở rộng ứng dụng vào mạng công nghiệp.
 \end{itemize}
 
 \subsection{Kết luận}
 
-Đề tài đã hoàn thành việc thiết kế, mô phỏng tự động và triển khai thực nghiệm trọn vẹn hệ thống điều khiển động cơ DC qua giao thức mạng Ethernet/UDP trên kit FPGA Digilent Arty A7-35T. Các kết quả kiểm chứng nhất quán từ mô phỏng XSim (56/56 PASS), triển khai trên Vivado (WNS = $+0,944$\,ns, 2.121\,LUT, 1,5\,BRAM, công suất 0,190\,W) cho đến đo kiểm thực tế trên phần cứng (\texttt{hw\_verify.py} 21/21 PASS, 200/200 ACK, RTT trung bình 0,127\,ms, phân tích Wireshark, giao diện GUI và dạng sóng PWM trên Oscilloscope) khẳng định tính đúng đắn, độ tin cậy cao và khả năng đáp ứng thời gian thực của thiết kế.
+Đề tài đã hoàn thành toàn bộ quá trình thiết kế, mô phỏng tự động và triển khai thực nghiệm hệ thống điều khiển động cơ DC qua giao thức Ethernet/UDP trên kit FPGA Digilent Arty A7-35T. Tính đúng đắn, độ tin cậy và khả năng đáp ứng thời gian thực của kiến trúc được khẳng định nhất quán qua cả ba khâu: mô phỏng XSim đạt 56/56 phép kiểm tra, kết quả Implementation trên Vivado đạt biên dự phòng WNS = $+0{,}944$\,ns với 2.121\,LUT, 1,5\,BRAM và công suất 0,190\,W, cùng kiểm chứng thực tế trên phần cứng qua \texttt{hw\_verify.py} đạt 21/21 PASS, 200/200 ACK với RTT trung bình 0,127\,ms, phân tích gói Wireshark, giao diện PC GUI và dạng sóng PWM đo trên máy hiện sóng.
