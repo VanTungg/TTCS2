@@ -25,7 +25,7 @@ Test 6a--6j & 51,74--167,74\,$\mu$s & \texttt{CMD\_PING} (\texttt{ACK\_OK}), 7 m
 Test 7a--7f & 180,66--280,34\,$\mu$s & FWD 50\,\% $\rightarrow$ đảo REV bật \texttt{stat\_reversing=1} $\rightarrow$ cập nhật \texttt{pending\_duty=75\%} $\rightarrow$ STOP -- Đạt \\
 Test 8a--8d & 293,26--581,98\,$\mu$s & Bật WDT 100\,ms $\rightarrow$ quá hạn chốt \texttt{LD7} (\texttt{ERR\_WDT\_FAULT}) $\rightarrow$ \texttt{CLEAR\_FAULT} -- Đạt \\
 Test 9a--9c & 582,48--599,18\,$\mu$s & Nhấn \texttt{BTN0} ngắt khẩn động cơ ngay lập tức, chặn \texttt{SET\_MOTOR} khi nút đang giữ -- Đạt \\
-Test 10a, 10b & 719,54--732,46\,$\mu$s & Thả im lặng gói IPv4 phân mảnh (\texttt{MF=1}), hệ thống vẫn xử lý \texttt{CMD\_PING} sạch -- Đạt \\
+Test 10a, 10b & 719,54--732,46\,$\mu$s & Loại bỏ gói IPv4 phân mảnh (\texttt{MF=1}), hệ thống vẫn xử lý \texttt{CMD\_PING} ổn định -- Đạt \\
 \bottomrule
 \end{tabularx}
 \caption{Tổng hợp 56 phép kiểm tra đạt trong mô phỏng XSim (732,46\,$\mu$s)}
@@ -53,7 +53,7 @@ Hình~\ref{fig:sim_net_err}a xác nhận quá trình phản hồi ARP, ICMP Ping
 \label{fig:sim_net_err}
 \end{figure}
 
-Hình~\ref{fig:sim_safety}a thể hiện tình huống đảo chiều trực tiếp FWD $\rightarrow$ REV: cờ \texttt{stat\_reversing} lập tức lên 1 để ngắt cầu H trong khoảng nghỉ bảo vệ, còn lệnh REV 75\,\% gửi xen giữa chỉ cập nhật \texttt{pending\_duty} mà không phá vỡ thời gian nghỉ. Hình~\ref{fig:sim_safety}b xác nhận chu trình ngắt Watchdog làm sáng \texttt{wdt\_fault\_led = 1} với \texttt{ack\_status = 08}, phục hồi bằng \texttt{CMD\_CLEAR\_FAULT}, khóa động cơ khi giữ \texttt{btn0 = 1} và thả gói IPv4 phân mảnh có \texttt{MF = 1}. Hình~\ref{fig:sim_overview} trình bày toàn cảnh mô phỏng 732,46\,$\mu$s với kết quả \texttt{pass\_cnt = 56}, \texttt{err\_cnt = 0}.
+Hình~\ref{fig:sim_safety}a thể hiện tình huống đảo chiều trực tiếp FWD $\rightarrow$ REV: cờ \texttt{stat\_reversing} lập tức lên 1 để ngắt cầu H trong khoảng nghỉ bảo vệ, còn lệnh REV 75\,\% gửi xen giữa chỉ cập nhật \texttt{pending\_duty} mà không phá vỡ thời gian nghỉ. Hình~\ref{fig:sim_safety}b xác nhận chu trình ngắt Watchdog làm sáng \texttt{wdt\_fault\_led = 1} với \texttt{ack\_status = 08}, phục hồi bằng \texttt{CMD\_CLEAR\_FAULT}, khóa động cơ khi giữ \texttt{btn0 = 1} và loại bỏ gói IPv4 phân mảnh có \texttt{MF = 1}. Hình~\ref{fig:sim_overview} trình bày toàn cảnh mô phỏng 732,46\,$\mu$s với kết quả \texttt{pass\_cnt = 56}, \texttt{err\_cnt = 0}.
 
 \begin{figure}[H]
 \centering
@@ -66,7 +66,7 @@ Hình~\ref{fig:sim_safety}a thể hiện tình huống đảo chiều trực ti�
 \begin{subfigure}[t]{0.92\textwidth}
   \centering
   \imgbox[\textwidth]{14_vivado_wave_wdt_btn0_frag.png}
-  \caption{Watchdog Fault, \texttt{CLEAR\_FAULT}, nút \texttt{BTN0} và thả gói phân mảnh \texttt{MF=1}}
+  \caption{Watchdog Fault, \texttt{CLEAR\_FAULT}, nút \texttt{BTN0} và loại bỏ gói phân mảnh \texttt{MF=1}}
 \end{subfigure}
 \caption{Dạng sóng mô phỏng XSim các cơ chế bảo vệ phần cứng}
 \label{fig:sim_safety}

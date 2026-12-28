@@ -55,10 +55,10 @@
 \end{table}
 
 % =============================================================================
-% PHỤ LỤC B: LỆNH MÔ PHỎNG, BUILD VÀ CHẠY THỰC NGHIỆM
+% PHỤ LỤC B: LỆNH MÔ PHỎNG, TỔNG HỢP VÀ CHẠY THỰC NGHIỆM
 % =============================================================================
 \newpage
-\section{Lệnh mô phỏng, build và chạy thực nghiệm}
+\section{Lệnh mô phỏng, tổng hợp và chạy thực nghiệm}
 
 \noindent Thực thi từ thư mục gốc \texttt{TTCS\_RTL} trong Windows PowerShell theo 4 bước:
 
@@ -94,21 +94,12 @@ python .\pc_client\motor_client_gui.py
 \end{itemize}
 
 % =============================================================================
-% PHỤ LỤC C: MÃ NGUỒN CÁC MODULE CHÍNH VÀ RÀNG BUỘC XDC
+% PHỤ LỤC C: TỆP RÀNG BUỘC CHÂN VẬT LÝ VÀ ĐỊNH THỜI XDC
 % =============================================================================
 \newpage
-\section{Mã nguồn các module lõi và ràng buộc XDC}
+\section{Tệp ràng buộc chân vật lý và định thời XDC}
 
-Nhằm giữ báo cáo gọn nhẹ và tập trung vào các phần thiết kế trọng tâm, phụ lục này trích dẫn 3 module phần cứng lõi đại diện gồm bộ đệm chuyển miền xung nhịp CDC \texttt{async\_fifo.v}, tầng bảo vệ an toàn \texttt{motor\_safety\_wrapper.v} và lõi điều chế PWM -- cầu H \texttt{motor\_ctrl\_core.v}, cùng tệp ràng buộc chân và định thời toàn hệ thống \texttt{arty\_a7\_35t\_rtl.xdc}. Toàn bộ 14 module còn lại và testbench kiểm thử đầy đủ được lưu trữ trong thư mục \nolinkurl{rtl/} và \nolinkurl{sim/} của dự án.
-
-\subsection*{async\_fifo.v -- Bộ đệm FIFO bất đồng bộ mã Gray (CDC)}
-\lstinputlisting[style=verilogstyle]{code_clean/async_fifo.v}
-
-\subsection*{motor\_safety\_wrapper.v -- Tầng bảo vệ đảo chiều 150\,ms, E-Stop và Watchdog}
-\lstinputlisting[style=verilogstyle]{code_clean/motor_safety_wrapper.v}
-
-\subsection*{motor\_ctrl\_core.v -- Lõi PWM 20\,kHz, FSM cầu H dead-time 2,0\,$\mu$s và chốt lỗi WDT}
-\lstinputlisting[style=verilogstyle]{code_clean/motor_ctrl_core.v}
+Toàn bộ mã nguồn của 17 module Verilog trong thư mục \nolinkurl{rtl/}, testbench mô phỏng trong \nolinkurl{sim/} và phần mềm điều khiển phía PC trong \nolinkurl{pc_client/} được lưu trữ công khai tại kho GitHub \url{https://github.com/VanTungg/TTCS2}. Phụ lục này trình bày nguyên văn tệp ràng buộc chân vật lý, ba miền xung nhịp và giao tiếp MII trên board Digilent Arty A7-35T.
 
 \subsection*{arty\_a7\_35t\_rtl.xdc -- Ràng buộc 31 chân vật lý, 3 miền xung nhịp và IOB/MII}
 \lstinputlisting[style=cmdbox]{code_clean/arty_a7_35t_rtl.xdc}

@@ -83,7 +83,7 @@ set_output_delay -clock eth_tx_clk_pin -max 12.000 [get_ports { eth_mii_tx_en et
 
 \subsection{Tài nguyên, công suất và định thời trên Artix-7 35T}
 
-Sau Implementation trên Vivado 2025.2, toàn bộ 8.688 đường định thời đóng sạch với biên dự phòng lớn: WNS = $+0{,}944$\,ns, WHS = $+0{,}059$\,ns, WPWS = $+3{,}000$\,ns và 0 lỗi định tuyến. Kết quả phân rã tài nguyên theo module ở Hình~\ref{fig:vivado_reports}a cho thấy các khối chiếm nhiều LUT nhất là \texttt{u\_rx\_parser} với 515\,LUT và 687\,FF, \texttt{u\_tx\_builder} với 339\,LUT và 308\,FF, \texttt{u\_motor\_proto} với 276\,LUT và 522\,FF, cùng \texttt{u\_motor\_safety} với 242\,LUT, 237\,FF và 1\,DSP48E1; hai FIFO bất đồng bộ chỉ tốn 22\,LUT mỗi khối bên cạnh 1\,\texttt{RAMB36E1} và 1\,\texttt{RAMB18E1}. Về tiêu thụ năng lượng trên Hình~\ref{fig:vivado_reports}c, tổng công suất chip đạt 0,190\,W, gồm 0,062\,W công suất tĩnh và 0,128\,W công suất động; riêng khối \texttt{MMCME2} chiếm 0,106\,W, còn toàn bộ logic số, BRAM và đường truyền tín hiệu chỉ tiêu thụ khoảng 0,010\,W. Bảng~\ref{tab:fpga_metrics} tổng hợp đầy đủ các thông số thực thi sau định tuyến.
+Sau Implementation trên Vivado 2025.2, toàn bộ 8.688 đường định thời khép kín với biên dự phòng dương lớn: WNS = $+0{,}944$\,ns, WHS = $+0{,}059$\,ns, WPWS = $+3{,}000$\,ns và 0 lỗi định tuyến. Kết quả phân rã tài nguyên theo module ở Hình~\ref{fig:vivado_reports}a cho thấy các khối chiếm nhiều LUT nhất là \texttt{u\_rx\_parser} với 515\,LUT và 687\,FF, \texttt{u\_tx\_builder} với 339\,LUT và 308\,FF, \texttt{u\_motor\_proto} với 276\,LUT và 522\,FF, cùng \texttt{u\_motor\_safety} với 242\,LUT, 237\,FF và 1\,DSP48E1; hai FIFO bất đồng bộ chỉ tốn 22\,LUT mỗi khối bên cạnh 1\,\texttt{RAMB36E1} và 1\,\texttt{RAMB18E1}. Về tiêu thụ năng lượng trên Hình~\ref{fig:vivado_reports}c, tổng công suất chip đạt 0,190\,W, gồm 0,062\,W công suất tĩnh và 0,128\,W công suất động; riêng khối \texttt{MMCME2} chiếm 0,106\,W, còn toàn bộ logic số, BRAM và đường truyền tín hiệu chỉ tiêu thụ khoảng 0,010\,W. Bảng~\ref{tab:fpga_metrics} tổng hợp đầy đủ các thông số thực thi sau định tuyến.
 
 \begin{table}[H]
 \centering
@@ -131,7 +131,7 @@ Trong báo cáo DRC tại \nolinkurl{reports/drc.rpt}, mạch không có lỗi n
 \begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{04_vivado_summary_design_runs.png}
-  \caption{Tổng quan tài nguyên, timing và 0 lỗi routing}
+  \caption{Tổng quan tài nguyên, định thời và 0 lỗi định tuyến}
 \end{subfigure}
 \caption{Sơ đồ cấu trúc RTL, gán chân I/O, bố trí vật lý và tổng quan Implementation trên Vivado 2025.2}
 \label{fig:vivado_io_sched}
@@ -193,7 +193,7 @@ Sau khi thiết lập IP tĩnh PC là \texttt{192.168.1.100 / 255.255.255.0} (H�
 \begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{17_ping_and_arp_verify.png}
-  \caption{Kiểm tra \texttt{ping} (0\,\% loss, \texttt{TTL=64}) và \texttt{arp -a}}
+  \caption{Kiểm tra \texttt{ping} (0\,\% mất gói, \texttt{TTL=64}) và \texttt{arp -a}}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.485\textwidth}
@@ -210,7 +210,7 @@ Sau khi thiết lập IP tĩnh PC là \texttt{192.168.1.100 / 255.255.255.0} (H�
 \begin{subfigure}[t]{0.86\textwidth}
   \centering
   \imgbox[\textwidth]{19_hw_verify_21_pass_benchmark.png}
-  \caption{Kết quả kiểm chứng tự động \texttt{hw\_verify.py}: 21/21 PASS, 200/200 ACK, RTT avg = 0,127\,ms}
+  \caption{Kết quả kiểm chứng tự động \texttt{hw\_verify.py}: 21/21 PASS, 200/200 ACK, RTT trung bình 0,127\,ms}
 \end{subfigure}
 \\[6pt]
 \begin{subfigure}[t]{0.86\textwidth}
@@ -247,11 +247,11 @@ Bảng~\ref{tab:ops_test} và các Hình~\ref{fig:gui_test}--\ref{fig:scope_pwm}
 \midrule
 Nạp bitstream \& cắm LAN & \texttt{LD0\_G} sáng xanh lá báo PHY Link UP 100M; \texttt{LD4..LD7} tắt an toàn & Đạt \\
 Ping (5005) \& Echo (5006) & GUI nhận \texttt{ACK\_OK} và chuỗi \texttt{TTCS2\_ECHO\_...}, mất gói 0,0\,\% & Đạt \\
-Chạy thuận FWD 25\,\%, 75\,\% & \texttt{LD4 + LD5} sáng, \texttt{LD0\_B} nháy gói RX, động cơ quay thuận, mất gói 0,0\,\% & Đạt \\
+Chạy thuận FWD 25\,\%, 75\,\% & \texttt{LD4 + LD5} sáng, \texttt{LD0\_B} nhấp nháy khi thu gói, động cơ quay thuận, mất gói 0,0\,\% & Đạt \\
 Đo PWM 20\,kHz chân \texttt{JA1} & Máy hiện sóng xác nhận $f \approx 20\text{\,kHz}$ với duty chuẩn 25\,\%, 50\,\%, 75\,\% & Đạt \\
 Chạy nghịch REV 50\,\% & \texttt{LD4 + LD6} sáng, động cơ đảo sang chiều nghịch sau 150\,ms nghỉ bảo vệ & Đạt \\
 Tiêm lỗi CRC / tham số & GUI nhận chính xác \texttt{ERR\_BAD\_CRC} và \texttt{ERR\_BAD\_PARAM} & Đạt \\
-Ngắt Heartbeat (WDT) & Sau timeout 1.000\,ms, \texttt{LD7} sáng đỏ khóa lỗi, động cơ dừng; \texttt{CLEAR\_FAULT} phục hồi sạch & Đạt \\
+Ngắt Heartbeat (WDT) & Sau thời hạn 1.000\,ms, \texttt{LD7} sáng đỏ khóa lỗi, động cơ dừng; \texttt{CLEAR\_FAULT} phục hồi ổn định & Đạt \\
 Nhấn nút cứng \texttt{BTN0} & Động cơ ngắt tức thời, \texttt{LD4..LD7} tắt hết, UART xuất \texttt{[BTN] ESTOP} & Đạt \\
 \bottomrule
 \end{tabularx}
@@ -342,7 +342,7 @@ Nhấn nút cứng \texttt{BTN0} & Động cơ ngắt tức thời, \texttt{LD4.
 
 \subsection{Kinh nghiệm gỡ lỗi trong thực nghiệm}
 
-Bảng~\ref{tab:debug} tổng hợp các tình huống lỗi thực tế đã gặp và cách xử lý dứt điểm khi tích hợp cầu H L298N với mạng Ethernet trên FPGA.
+Bảng~\ref{tab:debug} tổng hợp các tình huống lỗi thực tế đã gặp và biện pháp khắc phục khi tích hợp cầu H L298N với mạng Ethernet trên FPGA.
 
 \begin{table}[H]
 \centering

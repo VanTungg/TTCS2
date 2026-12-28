@@ -101,8 +101,73 @@ Luồng dữ liệu hoạt động khép kín qua 5 công đoạn song song:
   \item \textbf{Phân tích giao thức trên miền 100\,MHz:} Khối \texttt{eth\_rx\_parser} đọc từng byte từ \texttt{u\_rx\_fifo}, xác thực địa chỉ MAC, IPv4 checksum, loại bỏ gói phân mảnh và chỉ phát xung \texttt{commit} cho bộ xử lý đích tương ứng gồm \texttt{arp\_responder}, \texttt{icmp\_responder}, \texttt{udp\_echo\_engine} hoặc \texttt{motor\_proto\_engine} khi gặp \texttt{eof \&\& fcs\_ok}.
   \item \textbf{Giải mã và thực thi lệnh trên miền 100\,MHz:} Khối \texttt{motor\_proto\_engine} kiểm tra gói lệnh 16\,byte cổng 5005, phát xung \texttt{cmd\_apply\_en} sang \texttt{motor\_safety\_wrapper} và \texttt{motor\_ctrl\_core}, chờ 3 chu kỳ cập nhật trạng thái thực rồi tính CRC-16 để tạo gói ACK 20\,byte.
   \item \textbf{Đóng gói và truyền ngược từ 100\,MHz sang 25\,MHz TX:} Bộ phân xử \texttt{eth\_tx\_builder} chọn kênh phát theo thứ tự ưu tiên \texttt{Motor ACK > ARP > ICMP > UDP Echo}, tính IPv4 checksum bằng đường ống 4 tầng, ghi khung vào \texttt{u\_tx\_fifo} và tăng bộ đếm khung mã Gray \texttt{frame\_wr\_gray}. Ở đầu ra, \texttt{mii\_mac\_tx} tự phát Preamble/SFD, đệm \texttt{0x00} nếu khung dưới 60\,byte, gắn 4\,byte CRC-32 và giữ IFG 24 chu kỳ.
-  \item \textbf{Giám sát phần cứng trên miền 100\,MHz:} Khối \texttt{mdio\_ctrl} cập nhật trạng thái liên kết ra đèn \texttt{LD0\_G}, mạch kéo xung 40\,ms làm nháy \texttt{LD0\_B} mỗi khi thu gói hợp lệ và \texttt{uart\_status\_tx} xuất thông điệp 115.200\,bps qua cổng \texttt{usb\_uart\_txd}.
+  \item \textbf{Giám sát phần cứng trên miền 100\,MHz:} Khối \texttt{mdio\_ctrl} cập nhật trạng thái liên kết ra đèn \texttt{LD0\_G}, mạch kéo xung 40\,ms làm nhấp nháy \texttt{LD0\_B} mỗi khi thu gói hợp lệ và \texttt{uart\_status\_tx} xuất thông điệp 115.200\,bps qua cổng \texttt{usb\_uart\_txd}.
 \end{enumerate}
+
+Để làm rõ bản chất xử lý đồng thời của hệ thống, Hình~\ref{fig:flow_overview} khái quát mô hình vận hành song song hai luồng phần cứng sau khi khởi tạo an toàn và cơ chế trao đổi tín hiệu bắt tay giữa hai luồng.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\normalsize,
+  >=Stealth,
+  term/.style={draw=black, rectangle, rounded corners=12pt, minimum width=3.2cm, minimum height=0.85cm, align=center, fill=white, thick, font=\normalsize\bfseries},
+  proc/.style={draw=black, rectangle, minimum width=4.6cm, minimum height=1.0cm, inner xsep=8pt, align=center, fill=white, thick},
+  lane/.style={draw=black!75, dashed, rounded corners=5pt, fill=black!2, thick},
+  lanetitle/.style={font=\small\bfseries, anchor=north west, align=left},
+  sig/.style={font=\small\itshape, fill=white, inner sep=3pt, align=center},
+  junc/.style={fill=black, circle, inner sep=0pt, minimum size=4pt}
+]
+\node[term] (reset) at (6.8, 0) {RESET};
+\node[proc, minimum width=7.6cm] (init) at (6.8, -1.55) {Khởi tạo hệ thống về trạng thái an toàn};
+
+\draw[->, thick] (reset.south) -- (init.north);
+
+\coordinate (split) at (6.8, -2.85);
+\node[junc] at (split) {};
+\draw[thick] (init.south) -- (split);
+\node[font=\small\itshape, anchor=west] at (7.05, -2.52) {Hai khối phần cứng chạy song song};
+
+\draw[lane] (-0.9, -3.55) rectangle (5.9, -12.4);
+\node[lanetitle] at (-0.7, -3.72) {Luồng 1: Xử lý mạng\\[-1pt]Ethernet \& UDP};
+
+\draw[lane] (8.1, -3.55) rectangle (15.7, -12.4);
+\node[lanetitle] at (8.3, -3.72) {Luồng 2: An toàn \&\\[-1pt]Điều khiển động cơ};
+
+\coordinate (l_loop) at (3.25, -5.05);
+\node[junc] at (l_loop) {};
+\draw[->, thick] (split) -| (3.25, -3.55) -- (l_loop);
+
+\node[proc] (l1) at (3.25, -6.3) {Nhận và lọc khung mạng};
+\node[proc] (l2) at (3.25, -8.2) {Thẩm định giao thức lệnh};
+\node[proc] (l3) at (3.25, -10.1) {Đóng gói và phát phản hồi};
+
+\draw[->, thick] (l_loop) -- (l1.north);
+\draw[->, thick] (l1.south) -- (l2.north);
+\draw[->, thick] (l2.south) -- (l3.north);
+\draw[->, thick] (l3.south) -- (3.25, -11.65) -| (-0.4, -5.05) -- (l_loop);
+
+\coordinate (r_loop) at (11.75, -5.05);
+\node[junc] at (r_loop) {};
+\draw[->, thick] (split) -| (11.75, -3.55) -- (r_loop);
+
+\node[proc] (r1) at (11.75, -6.3) {Giám sát dừng khẩn \& Watchdog};
+\node[proc] (r2) at (11.75, -8.2) {Xử lý lệnh \& bảo vệ đảo chiều};
+\node[proc] (r3) at (11.75, -10.1) {Điều chế cầu H và xuất xung};
+
+\draw[->, thick] (r_loop) -- (r1.north);
+\draw[->, thick] (r1.south) -- (r2.north);
+\draw[->, thick] (r2.south) -- (r3.north);
+\draw[->, thick] (r3.south) -- (11.75, -11.65) -| (15.2, -5.05) -- (r_loop);
+
+\draw[->, dashed, thick] (l2.east) -- node[sig, above=3pt]{Lệnh hợp lệ} (r2.west);
+\draw[->, dashed, thick] (r3.west) -- node[sig, below=3pt]{Trạng thái thực} (l3.east);
+\end{tikzpicture}%
+}
+\caption{Lưu đồ tổng quan kiến trúc hai luồng phần cứng hoạt động song song}
+\label{fig:flow_overview}
+\end{figure}
 
 Toàn bộ thiết kế gồm \textbf{17 module Verilog} tổng hợp được trong thư mục \nolinkurl{rtl/}, tổng hợp trong Bảng~\ref{tab:modules}.
 
@@ -120,7 +185,7 @@ Toàn bộ thiết kế gồm \textbf{17 module Verilog} tổng hợp được t
 \texttt{mii\_mac\_tx} & 25\,MHz TX & Thanh ghi IOB, phát Preamble/SFD, đệm 0 khi $<$ 60\,B, gắn CRC-32 FCS, giữ IFG 24 chu kỳ \\
 \texttt{eth\_crc32} & Tổ hợp & Khối \texttt{eth\_crc32\_byte} (đa thức \texttt{0xEDB88320}) dùng chung cho MAC RX và TX \\
 \texttt{async\_fifo} & Dual-clock & Bộ đệm BRAM hai cổng độc lập ($2048\times 10$\,b RX, $2048\times 9$\,b TX) dùng con trỏ mã Gray \\
-\texttt{eth\_rx\_parser} & 100\,MHz & Giải mã Ethernet II / ARP / IPv4 / ICMP / UDP, kiểm tra IP checksum và thả gói phân mảnh \\
+\texttt{eth\_rx\_parser} & 100\,MHz & Giải mã Ethernet II / ARP / IPv4 / ICMP / UDP, kiểm tra IP checksum và loại bỏ gói phân mảnh \\
 \texttt{arp\_responder} & 100\,MHz & Chốt yêu cầu ARP Request hợp lệ và phát yêu cầu gửi ARP Reply \\
 \texttt{icmp\_responder} & 100\,MHz & Bộ đệm 256\,B (Distributed RAM) cho ID+Seq+Payload và tính checksum ICMP (RFC 1071 \cite{rfc1071}) \\
 \texttt{udp\_echo\_engine} & 100\,MHz & Bộ đệm 512\,B (Distributed RAM) phục vụ máy chủ Raw UDP Echo cổng 5006 \\
@@ -128,7 +193,7 @@ Toàn bộ thiết kế gồm \textbf{17 module Verilog} tổng hợp được t
 \texttt{motor\_proto\_engine} & 100\,MHz & Codec cổng 5005: đệm 16\,B, kiểm tra CRC-16/lỗi/trùng \texttt{seq}, đóng gói ACK 20\,B \\
 \texttt{crc16\_ccitt} & Tổ hợp & Khối \texttt{crc16\_ccitt\_byte} (\texttt{0x1021}, \texttt{0xFFFF}) dùng cho cả chiều nhận và chiều phát \\
 \texttt{motor\_safety\_wrapper} & 100\,MHz & Chống dội \texttt{BTN0} (20\,ms), nghỉ bảo vệ đảo chiều 150\,ms, nhân DSP48E1 tính chu kỳ WDT \\
-\texttt{motor\_ctrl\_core} & 100\,MHz & Watchdog chốt lỗi, FSM cầu H có dead-time 2,0\,$\mu$s, PWM 20\,kHz shadow-buffered \\
+\texttt{motor\_ctrl\_core} & 100\,MHz & Watchdog chốt lỗi, FSM cầu H có dead-time 2,0\,$\mu$s, PWM 20\,kHz có thanh ghi đệm cuối chu kỳ \\
 \texttt{uart\_status\_tx} & 100\,MHz & Bộ phát UART 115.200\,bps dùng ROM nội bộ in tự động 5 thông điệp trạng thái \\
 \bottomrule
 \end{tabularx}
@@ -143,9 +208,14 @@ Khối đỉnh \texttt{top\_rtl\_motor\_eth} tham số hóa toàn bộ 6 hằng 
 \subsection{Quản lý xung nhịp, Reset và giám sát PHY}
 
 \begin{itemize}
-  \item \textbf{\texttt{clk\_rst\_mgr}:} Xung thạch anh 100\,MHz đi qua bộ đệm \texttt{IBUF} tới \texttt{MMCME2\_BASE} với hệ số nhân \texttt{CLKFBOUT\_MULT\_F = 10.0} cho tần số VCO 1.000\,MHz, từ đó chia ra \texttt{CLKOUT0} = 100,000\,MHz theo hệ số 10,0 và \texttt{CLKOUT1} = 25,000\,MHz theo hệ số 40 với sai số 0\,ppm. Xung 25\,MHz được xuất ra chân \texttt{eth\_ref\_clk} thông qua primitive \texttt{ODDR} đặt \texttt{D1 = 1, D2 = 0} thay vì nối trực tiếp đường clock ra pad, giúp giảm jitter và đảm bảo chất lượng sườn xung cho PHY DP83848J. Sau khi \texttt{sys\_rst\_n} được đồng bộ nhả qua 2 flip-flop, bộ đếm 24-bit tiếp tục giữ \texttt{eth\_mii\_rst\_n = 0} đủ 20\,ms để PHY khởi tạo sạch trước khi nhận khung MDIO/MII.
-  \item \textbf{\texttt{mdio\_ctrl}:} Chia xung 100\,MHz cho 64 để tạo \texttt{MDC} = 1,5625\,MHz, thấp hơn giới hạn 2,5\,MHz của IEEE 802.3. Tín hiệu hai chiều \texttt{eth\_mdio} kết nối qua \texttt{IOBUF} và đi qua bộ đồng bộ 2 tầng \texttt{mdio\_i\_s1/s2}. Cứ mỗi 50\,ms, FSM đọc thanh ghi \texttt{BMSR} địa chỉ \texttt{0x01} tại PHY địa chỉ \texttt{5'd1}, sau đó chốt bit \texttt{rx\_reg[1]} ở cạnh lên thứ 64 tương ứng \texttt{BMSR[2]} làm cờ \texttt{phy\_link\_up}.
+  \item \textbf{\texttt{clk\_rst\_mgr}:} Xung thạch anh 100\,MHz đi qua bộ đệm \texttt{IBUF} tới \texttt{MMCME2\_BASE} với $D = 1$, $M = 10{,}0$, $O_0 = 10{,}0$ và $O_1 = 40$ cho phép tổng hợp chuẩn hai xung nhịp $100{,}000\text{\,MHz}$ và $25{,}000\text{\,MHz}$ với sai số 0\,ppm, đồng thời giữ $f_{\text{VCO}}$ nằm trong dải hoạt động $600\text{--}1.200\text{\,MHz}$ của Artix-7 speed grade \texttt{-1}. Xung 25\,MHz được xuất ra chân \texttt{eth\_ref\_clk} thông qua primitive \texttt{ODDR} đặt \texttt{D1 = 1, D2 = 0} thay vì nối trực tiếp đường clock ra pad, giúp giảm jitter và đảm bảo chất lượng sườn xung cho PHY DP83848J. Sau khi \texttt{sys\_rst\_n} được đồng bộ nhả qua 2 flip-flop, bộ đếm 24-bit tiếp tục giữ \texttt{eth\_mii\_rst\_n = 0} đủ 20\,ms để PHY khởi tạo ổn định trước khi nhận khung MDIO/MII.
+  \item \textbf{\texttt{mdio\_ctrl}:} Chia xung 100\,MHz cho 64 để tạo \texttt{MDC} thấp hơn giới hạn 2,5\,MHz của IEEE 802.3. Tín hiệu hai chiều \texttt{eth\_mdio} kết nối qua \texttt{IOBUF} và đi qua bộ đồng bộ 2 tầng \texttt{mdio\_i\_s1/s2}. Cứ mỗi 50\,ms, FSM đọc thanh ghi \texttt{BMSR} địa chỉ \texttt{0x01} tại PHY địa chỉ \texttt{5'd1}, sau đó chốt bit \texttt{rx\_reg[1]} ở cạnh lên thứ 64 tương ứng \texttt{BMSR[2]} làm cờ \texttt{phy\_link\_up}.
 \end{itemize}
+\begin{align}
+  f_{\text{VCO}} &= f_{\text{in}} \cdot \frac{M}{D} = 100 \cdot \frac{10}{1} = 1.000\text{\,MHz}, &
+  f_{\text{out},i} &= \frac{f_{\text{VCO}}}{O_i}, \\
+  f_{\text{MDC}} &= \frac{f_{\text{clk}}}{64} = \frac{100}{64} = 1{,}5625\text{\,MHz} < 2{,}5\text{\,MHz}. &&
+\end{align}
 
 \subsection{Bộ thu/phát MII và chuyển miền xung nhịp}
 
@@ -219,11 +289,83 @@ Hình~\ref{fig:proto_fsm} minh họa máy trạng thái 7 trạng thái của \t
 \end{algorithmic}
 \end{algorithm}
 
+Hình~\ref{fig:flow_network} trình bày lưu đồ chi tiết luồng xử lý mạng Ethernet và giao thức UDP tương ứng với Thuật toán~\ref{alg:proto}. Các khung hợp lệ không thuộc ARP/ICMP/UDP~5006 và nằm ngoài cổng~5005 sẽ được bỏ qua im lặng; khi lỗi Watchdog đang kích hoạt (\texttt{stat\_wdt\_fault = 1}), hệ thống chỉ chặn riêng lệnh chạy động cơ \texttt{CMD\_SET\_MOTOR} (trả mã \texttt{0x08}) nhưng vẫn cho phép các lệnh khôi phục như \texttt{CMD\_CLEAR\_FAULT} hoặc \texttt{CMD\_STOP} đi qua bình thường.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  >=Stealth,
+  term/.style={draw=black, rectangle, rounded corners=12pt, minimum width=4.6cm, minimum height=0.85cm, align=center, fill=white, thick, font=\small\bfseries},
+  proc/.style={draw=black, rectangle, minimum width=4.3cm, minimum height=0.95cm, inner xsep=8pt, align=center, fill=white, thick},
+  sproc/.style={draw=black, rectangle, minimum width=2.8cm, minimum height=0.9cm, inner xsep=6pt, align=center, fill=white, thick},
+  dec/.style={draw=black, diamond, aspect=2.35, inner sep=2pt, text width=3.1cm, align=center, fill=white, thick},
+  ans/.style={font=\footnotesize\itshape},
+  junc/.style={fill=black, circle, inner sep=0pt, minimum size=4.2pt}
+]
+\node[term] (start) at (0, 0) {Bắt đầu vòng lặp thu gói};
+
+\coordinate (top) at (0, -1.2);
+\node[junc] at (top) {};
+\draw[->, thick] (start.south) -- (top);
+
+\node[dec] (d1) at (0, -2.75) {Khung thu\\hợp lệ?};
+\node[dec] (d2) at (0, -5.45) {Gói ARP, ICMP\\hay Echo?};
+\node[dec] (d3) at (0, -8.15) {Gói UDP\\cổng 5005?};
+\node[dec] (d4) at (0, -10.85) {Đạt kiểm tra\\giao thức?};
+\node[dec] (d5) at (0, -13.65) {Lệnh chạy khi\\đang lỗi WDT?};
+
+\node[proc, minimum width=4.8cm] (p_exec) at (0, -16.25) {Kích hoạt thực thi lệnh};
+\node[proc, minimum width=4.8cm] (p_ok)   at (0, -18.05) {Đọc trạng thái và tạo ACK OK};
+\node[proc, minimum width=4.8cm] (p_tx)   at (0, -20.0)  {Tính kiểm lỗi và phát khung};
+
+\node[sproc] (drop1) at (-5.7, -2.75) {Bỏ khung};
+\node[sproc] (drop2) at (-5.7, -8.15) {Bỏ gói tin};
+
+\node[proc] (r_net) at (6.3, -5.45)  {Tạo gói phản hồi mạng};
+\node[proc] (r_err) at (6.3, -10.85) {Tạo gói ACK báo lỗi};
+\node[proc] (r_wdt) at (6.3, -13.65) {Tạo gói ACK lỗi WDT};
+
+\draw[->, thick] (top) -- (d1.north);
+\draw[->, thick] (d1.south) -- node[ans, left=3pt, pos=0.45]{Có}    (d2.north);
+\draw[->, thick] (d2.south) -- node[ans, left=3pt, pos=0.45]{Không} (d3.north);
+\draw[->, thick] (d3.south) -- node[ans, left=3pt, pos=0.45]{Có}    (d4.north);
+\draw[->, thick] (d4.south) -- node[ans, left=3pt, pos=0.45]{Có}    (d5.north);
+\draw[->, thick] (d5.south) -- node[ans, left=3pt, pos=0.45]{Không} (p_exec.north);
+\draw[->, thick] (p_exec.south) -- (p_ok.north);
+\draw[->, thick] (p_ok.south)   -- (p_tx.north);
+
+\draw[->, thick] (d1.west) -- node[ans, above=2pt, pos=0.5]{Không} (drop1.east);
+\draw[->, thick] (d3.west) -- node[ans, above=2pt, pos=0.5]{Không} (drop2.east);
+
+\draw[->, thick] (drop1.west) -- (-8.1, -2.75) |- (top);
+\draw[thick] (drop2.west) -- (-8.1, -8.15);
+\node[junc] at (-8.1, -2.75) {};
+\node[junc] at (-8.1, -8.15) {};
+
+\draw[->, thick] (d2.east) -- node[ans, above=2pt, pos=0.5]{Có}    (r_net.west);
+\draw[->, thick] (d4.east) -- node[ans, above=2pt, pos=0.5]{Không} (r_err.west);
+\draw[->, thick] (d5.east) -- node[ans, above=2pt, pos=0.5]{Có}    (r_wdt.west);
+
+\draw[->, thick] (r_net.east) -- (9.3, -5.45) |- (p_tx.east);
+\draw[thick] (r_err.east) -- (9.3, -10.85);
+\draw[thick] (r_wdt.east) -- (9.3, -13.65);
+\node[junc] at (9.3, -10.85) {};
+\node[junc] at (9.3, -13.65) {};
+
+\draw[thick] (p_tx.south) -- (0, -21.2) -| (-8.1, -8.15);
+\end{tikzpicture}%
+}
+\caption{Lưu đồ thuật toán luồng xử lý mạng Ethernet và giao thức UDP}
+\label{fig:flow_network}
+\end{figure}
+
 \subsection{Lõi điều khiển PWM và tầng bảo vệ an toàn}
 
 \begin{itemize}
   \item \textbf{\texttt{motor\_safety\_wrapper}:} Đồng bộ nút dừng khẩn \texttt{btn0\_estop} qua 2 flip-flop \texttt{btn\_s1, btn\_s2} và chống dội 20\,ms. Khi \texttt{btn\_stable = 1}, khối ép \texttt{cur\_dir = 0, cur\_duty = 0} ở mức ưu tiên cao nhất và phát xung \texttt{ev\_btn\_estop}. Phép nhân \texttt{cfg\_wdt\_ms * WDT\_CYCLES\_PER\_MS} dùng 1 khối \texttt{DSP48E1} kết hợp 2 tầng thanh ghi ống dẫn \texttt{wdt\_mul\_p1} và \texttt{wdt\_timeout\_cyc}, đồng thời kéo dài xung \texttt{core\_wdt\_kick} qua 3 chu kỳ \texttt{d0|d1|d2} để Watchdog luôn nạp đúng giá trị timeout mới ngay sau lệnh \texttt{CMD\_SET\_WDT}. Khi có yêu cầu đảo chiều trực tiếp với \texttt{is\_reversal = 1}, khối ngắt động cơ, bật \texttt{stat\_reversing = 1} và đếm nghỉ 150\,ms; các lệnh \texttt{CMD\_SET\_MOTOR} cùng chiều mới gửi xen giữa lúc đang nghỉ chỉ cập nhật \texttt{pending\_duty} mà không rút ngắn khoảng nghỉ an toàn.
-  \item \textbf{\texttt{motor\_ctrl\_core}:} Thực thi bộ đếm Watchdog vốn mặc định tắt lúc khởi động qua \texttt{cfg\_wdt\_en = 0} cho đến khi PC kích hoạt, FSM cầu H 4 trạng thái bắt buộc đi qua \texttt{ST\_DEADTIME} 2,0\,$\mu$s như Hình~\ref{fig:hbridge_fsm} cùng bộ tạo PWM 20\,kHz shadow-buffered.
+  \item \textbf{\texttt{motor\_ctrl\_core}:} Thực thi bộ đếm Watchdog vốn mặc định tắt lúc khởi động qua \texttt{cfg\_wdt\_en = 0} cho đến khi PC kích hoạt, FSM cầu H 4 trạng thái bắt buộc đi qua \texttt{ST\_DEADTIME} 2,0\,$\mu$s như Hình~\ref{fig:hbridge_fsm} cùng bộ tạo PWM 20\,kHz có thanh ghi đệm cuối chu kỳ.
 \end{itemize}
 
 \begin{figure}[H]
@@ -280,9 +422,81 @@ Thuật toán~\ref{alg:safety} tóm tắt thứ tự ưu tiên bảo vệ theo t
 \end{algorithmic}
 \end{algorithm}
 
+Hình~\ref{fig:flow_motor} mô tả lưu đồ thuật toán luồng giám sát an toàn và điều khiển động cơ ứng với Thuật toán~\ref{alg:safety}. Khi phát hiện nút dừng khẩn \texttt{BTN0} (đã chống dội 20\,ms) hoặc quá hạn Watchdog, hệ thống ngắt động cơ tức thì và quay thẳng về đầu vòng giám sát, tách biệt hoàn toàn khỏi nhánh nạp lệnh chờ hay điều chế PWM 20\,kHz (kèm khoảng nghỉ đảo chiều 150\,ms và dead-time cầu H 2,0\,$\mu$s).
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  >=Stealth,
+  term/.style={draw=black, rectangle, rounded corners=12pt, minimum width=4.6cm, minimum height=0.85cm, align=center, fill=white, thick, font=\small\bfseries},
+  proc/.style={draw=black, rectangle, minimum width=4.6cm, minimum height=0.95cm, inner xsep=8pt, align=center, fill=white, thick},
+  dec/.style={draw=black, diamond, aspect=2.35, inner sep=2pt, text width=3.1cm, align=center, fill=white, thick},
+  ans/.style={font=\footnotesize\itshape},
+  junc/.style={fill=black, circle, inner sep=0pt, minimum size=4.2pt}
+]
+\node[term] (start) at (0, 0) {Bắt đầu chu kỳ giám sát};
+
+\coordinate (top) at (0, -1.2);
+\node[junc] at (top) {};
+\draw[->, thick] (start.south) -- (top);
+
+\node[dec] (d1) at (0, -2.75) {Nút dừng khẩn\\đang nhấn?};
+\node[dec] (d2) at (0, -5.45) {Watchdog\\quá hạn?};
+\node[dec] (d3) at (0, -8.25) {Có lệnh mới\\hợp lệ?};
+\node[dec] (d4) at (0, -11.05) {Đảo chiều\\trực tiếp?};
+
+\node[proc] (p_upd) at (0, -13.6) {Cập nhật lệnh điều khiển};
+\node[dec]  (d5)    at (0, -16.15) {Hết thời gian\\nghỉ đảo chiều?};
+\node[proc, minimum width=5.0cm] (p_pwm) at (0, -19.1) {Điều chế cầu H và xuất PWM};
+
+\node[proc] (p_estop) at (6.5, -2.75) {Ngắt động cơ và báo cảnh báo};
+\node[proc] (p_wdt)   at (6.5, -5.45) {Chốt lỗi WDT và ngắt động cơ};
+
+\node[proc] (p_rev)  at (6.5, -11.05) {Ngắt cầu H và bắt đầu đếm nghỉ};
+\node[proc] (p_pend) at (6.5, -16.15) {Nạp chiều và tốc độ chờ};
+
+\draw[->, thick] (top) -- (d1.north);
+\draw[->, thick] (d1.south) -- node[ans, left=3pt, pos=0.45]{Không} (d2.north);
+\draw[->, thick] (d2.south) -- node[ans, left=3pt, pos=0.45]{Không} (d3.north);
+\draw[->, thick] (d3.south) -- node[ans, left=3pt, pos=0.45]{Có}    (d4.north);
+\draw[->, thick] (d4.south) -- node[ans, left=3pt, pos=0.45]{Không} (p_upd.north);
+\draw[->, thick] (p_upd.south) -- (d5.north);
+\draw[->, thick] (d5.south) -- node[ans, left=3pt, pos=0.45]{Không} (p_pwm.north);
+
+\coordinate (d5_in) at (0, -14.7);
+\node[junc] at (d5_in) {};
+\draw[->, thick] (d3.west) -- node[ans, above=2pt, pos=0.5]{Không} (-3.8, -8.25) |- (d5_in);
+
+\draw[->, thick] (d1.east) -- node[ans, above=2pt, pos=0.5]{Có} (p_estop.west);
+\draw[->, thick] (d2.east) -- node[ans, above=2pt, pos=0.5]{Có} (p_wdt.west);
+\draw[->, thick] (d4.east) -- node[ans, above=2pt, pos=0.5]{Có} (p_rev.west);
+\draw[->, thick] (d5.east) -- node[ans, above=2pt, pos=0.5]{Có} (p_pend.west);
+
+\draw[->, thick] (p_estop.east) -- (9.8, -2.75) |- (top);
+\draw[thick] (p_wdt.east) -- (9.8, -5.45) -- (9.8, -2.75);
+\node[junc] at (9.8, -2.75) {};
+
+\draw[->, thick] (p_rev.east) -- (9.8, -11.05) |- (p_pwm.east);
+\draw[thick] (p_pend.east) -- (9.8, -16.15);
+\node[junc] at (9.8, -16.15) {};
+
+\draw[->, thick] (p_pwm.south) -- (0, -20.4) -| (-5.2, -1.2) -- (top);
+\end{tikzpicture}%
+}
+\caption{Lưu đồ thuật toán luồng giám sát an toàn và điều khiển động cơ}
+\label{fig:flow_motor}
+\end{figure}
+
 \subsection{Bộ ghi nhật ký trạng thái UART \texttt{uart\_status\_tx}}
 
-Khối \texttt{uart\_status\_tx} hiện thực chuẩn UART 8N1 tốc độ 115.200\,bps dùng \texttt{CLKS\_PER\_BIT = 868}, đạt sai số baud chỉ 0,006\,\% ở 100\,MHz, thông qua một ROM tổ hợp \texttt{msg\_char} và FSM 4 trạng thái \texttt{U\_IDLE}, \texttt{U\_START}, \texttt{U\_DATA}, \texttt{U\_STOP}. Năm cờ sự kiện gồm \texttt{pend\_boot}, cạnh lên \texttt{phy\_link\_up}, \texttt{ev\_wdt\_trip}, \texttt{ev\_wdt\_clr} và \texttt{ev\_btn\_estop} kích hoạt lần lượt 5 bản tin ngắn gọn giúp người vận hành chẩn đoán trực tiếp trạng thái mạch qua cổng USB-UART.
+Khối \texttt{uart\_status\_tx} hiện thực chuẩn UART 8N1 tốc độ $B = 115.200\text{\,bps}$ tại xung nhịp hệ thống $f_{\text{clk}} = 100\text{\,MHz}$ thông qua một ROM tổ hợp \texttt{msg\_char} và FSM 4 trạng thái \texttt{U\_IDLE}, \texttt{U\_START}, \texttt{U\_DATA}, \texttt{U\_STOP}. Hệ số chia \texttt{CLKS\_PER\_BIT} và sai số tốc độ baud được tính theo công thức:
+\begin{align}
+  N_{\text{baud}} &= \left\lfloor \frac{f_{\text{clk}}}{B} + 0{,}5 \right\rfloor = \left\lfloor \frac{100.000.000}{115.200} + 0{,}5 \right\rfloor = 868, \\
+  \varepsilon &= \frac{\left|\frac{f_{\text{clk}}}{N_{\text{baud}}} - B\right|}{B} \times 100\% = \frac{\left|115.207{,}37 - 115.200\right|}{115.200} \times 100\% \approx 0{,}0064\% \ll 2\%.
+\end{align}
+Với sai số chỉ $0{,}0064\,\%$, thấp hơn rất nhiều so với ngưỡng $\pm 2\,\%$ của chuẩn khung 10\,bit UART 8N1, dữ liệu chẩn đoán luôn được thu ổn định. Năm cờ sự kiện gồm \texttt{pend\_boot}, cạnh lên \texttt{phy\_link\_up}, \texttt{ev\_wdt\_trip}, \texttt{ev\_wdt\_clr} và \texttt{ev\_btn\_estop} kích hoạt lần lượt 5 bản tin ngắn gọn qua cổng USB-UART.
 
 \subsection{Kiến trúc phần mềm điều khiển và kiểm chứng phía PC}
 
