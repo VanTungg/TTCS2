@@ -1,11 +1,12 @@
 % =============================================================================
 % PHẦN 4: TRIỂN KHAI TRÊN KIT VÀ KẾT QUẢ
 % =============================================================================
+\clearpage
 \section{Triển khai trên kit và kết quả}
 
 \subsection{Đấu nối phần cứng và gán chân trên Arty A7-35T}
 
-Board Digilent Arty A7-35T kết nối với module cầu H L298N qua cổng \texttt{Pmod JA}, trong đó \texttt{JA1..JA3} cấp cho \texttt{ENA}, \texttt{IN1}, \texttt{IN2} còn \texttt{JA4} xuất ra LED báo lỗi Watchdog ngoài. Động cơ được cấp nguồn qua mạch hạ áp LM2596, đồng thời tháo jumper \texttt{ENA} trên L298N để điều tốc bằng PWM 20\,kHz và nối chung GND giữa Arty A7, L298N và nguồn như Hình~\ref{fig:hw_wiring}. Toàn bộ 31 chân vật lý sử dụng chuẩn \texttt{LVCMOS33} trong \nolinkurl{constrs/arty_a7_35t_rtl.xdc}, liệt kê tại Bảng~\ref{tab:pinmap} và Hình~\ref{fig:vivado_io_sched}b.
+Board Digilent Arty A7-35T kết nối với module cầu H L298N qua cổng \texttt{Pmod JA}, trong đó \texttt{JA1..JA3} cấp cho \texttt{ENA}, \texttt{IN1}, \texttt{IN2}, còn chân \texttt{JA4 (D12)} là ngõ ra mở rộng tùy chọn để đấu thêm LED báo lỗi Watchdog ngoài (cần điện trở hạn dòng khi lắp; không gắn trong cấu hình ảnh chụp thực nghiệm Hình~\ref{fig:kit_hw}). Mạch sử dụng nguồn một chiều \textbf{12\,V DC} kết hợp module hạ áp/ổn áp \textbf{LM2596} cấp lực cho L298N và động cơ DC giảm tốc \textbf{JGA25-370-CE (12\,V, 280\,RPM)}. Trên board L298N, giữ nguyên jumper \texttt{5V Enable} để sử dụng nguồn logic 5\,V nội bộ từ ổn áp 78M05, tháo jumper \texttt{ENA} để điều tốc bằng PWM 20\,kHz và nối chung \texttt{GND} giữa Arty A7-35T, L298N và nguồn 12\,V như Hình~\ref{fig:hw_wiring}. Toàn bộ 31 chân vật lý sử dụng chuẩn \texttt{LVCMOS33} trong \nolinkurl{constrs/arty_a7_35t_rtl.xdc}, liệt kê tại Bảng~\ref{tab:pinmap} và Hình~\ref{fig:vivado_io_sched}b.
 
 \begin{figure}[H]
 \centering
@@ -16,14 +17,15 @@ Board Digilent Arty A7-35T kết nối với module cầu H L298N qua cổng \te
   box/.style={draw=black, rounded corners=2pt, align=center, inner sep=5pt, fill=white, thick},
   blk/.style={box, fill=black!4},
   pwr/.style={box, dashed, fill=black!8},
+  opt/.style={box, dashed, fill=white},
   lbl/.style={font=\scriptsize, fill=white, inner sep=1.2pt}
 ]
-  \node[box, minimum width=3.4cm, minimum height=2.7cm] (pc) at (0,0) {\textbf{Máy tính (PC)}\\IP: \texttt{192.168.1.100}\\Subnet: \texttt{255.255.255.0}\\\texttt{hw\_verify / GUI}\\Tera Term (UART)};
-  \node[blk, minimum width=4.2cm, minimum height=2.9cm] (fpga) at (7.3,0) {\textbf{Kit Arty A7-35T}\\(\texttt{xc7a35ticsg324-1L})\\PHY DP83848J (RJ45)\\IP: \texttt{192.168.1.10}\\Pmod JA (\texttt{JA1..JA4, GND})};
-  \node[blk, minimum width=3.8cm, minimum height=2.9cm] (l298) at (16.1,0) {\textbf{Module cầu H L298N}\\Đã tháo jumper \texttt{ENA}\\\texttt{ENA}, \texttt{IN1}, \texttt{IN2}\\Ngõ ra \texttt{OUT1/OUT2}\\Chung \texttt{GND} logic--lực};
-  \node[box, minimum width=2.8cm, minimum height=1.8cm] (motor) at (21.2,0) {\textbf{Động cơ DC}\\giảm tốc\\(\texttt{OUT1}, \texttt{OUT2})};
-  \node[pwr, minimum width=3.8cm, minimum height=1.05cm] (supply) at (16.1,-3.0) {\textbf{Nguồn DC + LM2596}\\Cấp lực \texttt{+12V} \& \texttt{GND chung}};
-  \node[box, minimum width=3.2cm, minimum height=0.95cm] (wdtled) at (7.3,-3.0) {\textbf{LED WDT ngoài}\\(\texttt{JA4 / D12})};
+  \node[box, minimum width=3.4cm, minimum height=2.8cm] (pc) at (0,0) {\textbf{Máy tính (PC)}\\IP: \texttt{192.168.1.100}\\Subnet: \texttt{255.255.255.0}\\\texttt{hw\_verify / GUI}\\Tera Term (UART)};
+  \node[blk, minimum width=4.3cm, minimum height=3.0cm] (fpga) at (7.4,0) {\textbf{Kit Arty A7-35T}\\(\texttt{xc7a35ticsg324-1L})\\PHY DP83848J (RJ45)\\IP: \texttt{192.168.1.10}\\Pmod JA (\texttt{JA1..JA4, GND})};
+  \node[blk, minimum width=4.2cm, minimum height=3.0cm] (l298) at (16.5,0) {\textbf{Module cầu H L298N}\\Tháo jumper \texttt{ENA}\\Giữ jumper \texttt{5V Enable} (5\,V nội)\\\texttt{ENA}, \texttt{IN1}, \texttt{IN2} $\rightarrow$ \texttt{OUT1/2}\\Chung \texttt{GND} logic--lực};
+  \node[box, minimum width=3.2cm, minimum height=2.1cm] (motor) at (22.3,0) {\textbf{Động cơ DC}\\JGA25-370-CE\\(12\,V, 280\,RPM)\\(\texttt{OUT1}, \texttt{OUT2})};
+  \node[pwr, minimum width=4.2cm, minimum height=1.15cm] (supply) at (16.5,-3.2) {\textbf{Nguồn 12\,V DC + LM2596}\\Cấp lực \texttt{+12V} \& \texttt{GND chung}};
+  \node[opt, minimum width=4.3cm, minimum height=1.15cm] (wdtled) at (7.4,-3.2) {\textbf{LED WDT ngoài (tùy chọn)}\\(\texttt{JA4 / D12} + trở hạn dòng)\\{\scriptsize không gắn ở ảnh chụp thực nghiệm}};
 
   \draw[<->, thick] ([yshift=6mm]pc.east) -- node[above=1.5pt,lbl]{RJ45 LAN (MII 100M)} ([yshift=6mm]fpga.west);
   \draw[<->, thick] ([yshift=-6mm]pc.east) -- node[below=1.5pt,lbl]{Micro-USB (JTAG/UART)} ([yshift=-6mm]fpga.west);
@@ -38,7 +40,7 @@ Board Digilent Arty A7-35T kết nối với module cầu H L298N qua cổng \te
 
   \draw[->, thick] ([xshift=-7mm]supply.north) -- node[left=2pt,lbl]{\texttt{+12V}} ([xshift=-7mm]l298.south);
   \draw[thick] ([xshift=7mm]supply.north) -- node[right=2pt,lbl]{\texttt{GND}} ([xshift=7mm]l298.south);
-  \draw[->, thick] (fpga.south) -- node[right=2pt,lbl]{\texttt{wdt\_fault\_led}} (wdtled.north);
+  \draw[->, dashed, thick] (fpga.south) -- node[right=2pt,lbl]{\texttt{wdt\_fault\_led}} (wdtled.north);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ đấu nối phần cứng tổng thể giữa PC, kit Arty A7-35T, L298N và động cơ DC}
@@ -47,22 +49,25 @@ Board Digilent Arty A7-35T kết nối với module cầu H L298N qua cổng \te
 
 \begin{table}[H]
 \centering
+\caption{Gán toàn bộ 31 chân vật lý trên Digilent Arty A7-35T}
+\label{tab:pinmap}
 \scriptsize
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{4.3cm}l>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{4.2cm}l>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Nhóm} & \textbf{Cổng RTL} & \textbf{Hướng} & \textbf{Chân FPGA} & \textbf{Kết nối phần cứng} \\
 \midrule
 Hệ thống & \texttt{sys\_clock}, \texttt{reset\_n} & in & \texttt{E3}, \texttt{C2} & Thạch anh 100\,MHz; nút \texttt{CK\_RST} (tích cực thấp) \\
-Điều khiển/Log & \texttt{btn0}, \texttt{usb\_uart\_txd} & in/out & \texttt{D9}, \texttt{D10} & Nút \texttt{BTN0} E-Stop; USB-UART TX (115.200\,bps) \\
-PHY Clock/Ctrl & \texttt{eth\_ref\_clk}, \texttt{eth\_mii\_rst\_n}, \texttt{eth\_mdc}, \texttt{eth\_mdio} & out/io & \texttt{G18}, \texttt{C16}, \texttt{F16}, \texttt{K13} & Xung tham chiếu 25\,MHz, Reset PHY, MDIO Clause 22 \\
+Dừng khẩn & \texttt{btn0} & in & \texttt{D9} & Nút \texttt{BTN0} dừng khẩn cục bộ (E-Stop) \\
+Nhật ký UART & \texttt{usb\_uart\_txd} & out & \texttt{D10} & Ngõ ra USB-UART TX (115.200\,bps, 8N1) \\
+PHY Clock/Ctrl & \texttt{eth\_ref\_clk}, \texttt{eth\_mii\_rst\_n}, \texttt{eth\_mdc} & out & \texttt{G18}, \texttt{C16}, \texttt{F16} & Xung tham chiếu 25\,MHz, Reset PHY, xung \texttt{MDC} \\
+PHY MDIO & \texttt{eth\_mdio} & inout & \texttt{K13} & Đường dữ liệu hai chiều MDIO Clause 22 (\texttt{IOBUF}) \\
 MII RX & \texttt{eth\_mii\_rx\_clk}, \texttt{rx\_dv}, \texttt{rx\_er}, \texttt{rxd[3:0]} & in & \texttt{F15}, \texttt{G16}, \texttt{C17}, \texttt{G17, E18, E17, D18} & Kênh thu 100BASE-TX từ DP83848J \\
-MII TX & \texttt{eth\_mii\_tx\_clk}, \texttt{tx\_en}, \texttt{txd[3:0]} & in/out & \texttt{H16}, \texttt{H15}, \texttt{H17, J13, J14, H14} & Kênh phát 100BASE-TX ra DP83848J \\
-Pmod JA & \texttt{motor\_pwm\_out}, \texttt{motor\_in1}, \texttt{motor\_in2}, \texttt{wdt\_fault\_led} & out & \texttt{G13}, \texttt{B11}, \texttt{A11}, \texttt{D12} & \texttt{JA1} $\rightarrow$ \texttt{ENA}, \texttt{JA2} $\rightarrow$ \texttt{IN1}, \texttt{JA3} $\rightarrow$ \texttt{IN2}, \texttt{JA4} $\rightarrow$ LED \\
-Board LEDs & \texttt{board\_leds[3:0]}, \texttt{led0\_g}, \texttt{led0\_b} & out & \texttt{T10, T9, J5, H5}, \texttt{F6}, \texttt{E1} & \texttt{LD7..LD4}; \texttt{LD0\_G} (Link UP), \texttt{LD0\_B} (RX Activity) \\
+MII TX Clock & \texttt{eth\_mii\_tx\_clk} & in & \texttt{H16} & Xung phát 25\,MHz từ DP83848J cấp cho MAC TX \\
+MII TX Data & \texttt{tx\_en}, \texttt{txd[3:0]} & out & \texttt{H15}, \texttt{H17, J13, J14, H14} & Kênh dữ liệu phát 100BASE-TX ra DP83848J \\
+Pmod JA & \texttt{motor\_pwm\_out}, \texttt{motor\_in1}, \texttt{motor\_in2}, \texttt{wdt\_fault\_led} & out & \texttt{G13}, \texttt{B11}, \texttt{A11}, \texttt{D12} & \texttt{JA1} $\rightarrow$ \texttt{ENA}, \texttt{JA2} $\rightarrow$ \texttt{IN1}, \texttt{JA3} $\rightarrow$ \texttt{IN2}, \texttt{JA4} $\rightarrow$ LED (tùy chọn) \\
+Board LEDs & \texttt{board\_leds[3:0]}, \texttt{led0\_g}, \texttt{led0\_b} & out & \texttt{T10, T9, J5, H5}, \texttt{F6}, \texttt{E1} & \texttt{LD7..LD4} (xanh lá); \texttt{LD0\_G} (Link UP), \texttt{LD0\_B} (RX) \\
 \bottomrule
 \end{tabularx}
-\caption{Bảng gán toàn bộ 31 chân vật lý trên Digilent Arty A7-35T}
-\label{tab:pinmap}
 \end{table}
 
 \subsection{Quy trình Vivado và ràng buộc định thời XDC}
@@ -83,10 +88,12 @@ set_output_delay -clock eth_tx_clk_pin -max 12.000 [get_ports { eth_mii_tx_en et
 
 \subsection{Tài nguyên, công suất và định thời trên Artix-7 35T}
 
-Sau Implementation trên Vivado 2025.2, toàn bộ 8.688 đường định thời khép kín với biên dự phòng dương lớn: WNS = $+0{,}944$\,ns, WHS = $+0{,}059$\,ns, WPWS = $+3{,}000$\,ns và 0 lỗi định tuyến. Kết quả phân rã tài nguyên theo module ở Hình~\ref{fig:vivado_reports}a cho thấy các khối chiếm nhiều LUT nhất là \texttt{u\_rx\_parser} với 515\,LUT và 687\,FF, \texttt{u\_tx\_builder} với 339\,LUT và 308\,FF, \texttt{u\_motor\_proto} với 276\,LUT và 522\,FF, cùng \texttt{u\_motor\_safety} với 242\,LUT, 237\,FF và 1\,DSP48E1; hai FIFO bất đồng bộ chỉ tốn 22\,LUT mỗi khối bên cạnh 1\,\texttt{RAMB36E1} và 1\,\texttt{RAMB18E1}. Về tiêu thụ năng lượng trên Hình~\ref{fig:vivado_reports}c, tổng công suất chip đạt 0,190\,W, gồm 0,062\,W công suất tĩnh và 0,128\,W công suất động; riêng khối \texttt{MMCME2} chiếm 0,106\,W, còn toàn bộ logic số, BRAM và đường truyền tín hiệu chỉ tiêu thụ khoảng 0,010\,W. Bảng~\ref{tab:fpga_metrics} tổng hợp đầy đủ các thông số thực thi sau định tuyến.
+Sau Implementation trên Vivado 2025.2, toàn bộ 8.688 đường định thời khép kín với biên dự phòng dương lớn: WNS = $+0{,}944$\,ns, WHS = $+0{,}059$\,ns, WPWS = $+3{,}000$\,ns và 0 lỗi định tuyến. Kết quả phân rã tài nguyên theo module ở Hình~\ref{fig:vivado_reports}a cho thấy các khối chiếm nhiều LUT nhất là \texttt{u\_rx\_parser} với 515\,LUT và 687\,FF, \texttt{u\_tx\_builder} với 339\,LUT và 308\,FF, \texttt{u\_motor\_proto} với 276\,LUT và 522\,FF, cùng \texttt{u\_motor\_safety} với 242\,LUT, 237\,FF và 1\,DSP48E1; hai FIFO bất đồng bộ chỉ tốn 22\,LUT mỗi khối bên cạnh 1\,\texttt{RAMB36E1} và 1\,\texttt{RAMB18E1}. Về tiêu thụ năng lượng trên Hình~\ref{fig:vivado_pwr_cdc}a, công suất ước tính trên chip FPGA theo Vivado Power Report (mức tin cậy \textit{Medium}, phân tích \textit{vectorless}, không bao gồm công suất tiêu thụ của chip PHY ngoài, cầu H L298N và động cơ) đạt 0,190\,W, gồm 0,062\,W công suất tĩnh và 0,128\,W công suất động; riêng khối \texttt{MMCME2} chiếm 0,106\,W, còn toàn bộ logic số, BRAM và đường truyền tín hiệu chỉ tiêu thụ khoảng 0,010\,W. Bảng~\ref{tab:fpga_metrics} tổng hợp đầy đủ các thông số thực thi sau định tuyến.
 
 \begin{table}[H]
 \centering
+\caption{Tổng hợp tài nguyên, công suất ước tính trên chip và định thời sau Implementation trên Artix-7 35T}
+\label{tab:fpga_metrics}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}lrrrX@{}}
 \toprule
@@ -98,15 +105,13 @@ Block RAM Tile & 1,5 & 50 & 3,00\,\% & 1 \texttt{RAMB36E1} (\texttt{u\_rx\_fifo}
 DSP48E1 & 1 & 90 & 1,11\,\% & Bộ nhân tính ngưỡng Watchdog trong \texttt{u\_motor\_safety} \\
 Bonded IOB & 31 & 210 & 14,76\,\% & 6 \texttt{ILOGIC} + 6 \texttt{OLOGIC} (gồm 1 \texttt{ODDR} cho \texttt{eth\_ref\_clk}) \\
 Clocking (MMCM / BUFG) & 1 / 5 & 5 / 32 & 20,00 / 15,63\,\% & 1 \texttt{MMCME2\_ADV} (ánh xạ từ \texttt{MMCME2\_BASE}) sinh 100/25\,MHz + 5 mạng xung \texttt{BUFG} \\
-Tổng công suất chip & 0,190\,W & --- & --- & Động 0,128\,W, Tĩnh 0,062\,W, nhiệt độ $T_j = 25{,}9\,^\circ$C \\
+Công suất ước tính (chip) & 0,190\,W & --- & --- & Vivado Power Report (\textit{vectorless}, Medium): Động 0,128\,W, Tĩnh 0,062\,W, $T_j = 25{,}9\,^\circ$C \\
 Định thời tĩnh (8.688 đường) & Đạt & --- & 0 lỗi & WNS = $+0{,}944$\,ns, WHS = $+0{,}059$\,ns, WPWS = $+3{,}000$\,ns \\
 \bottomrule
 \end{tabularx}
-\caption{Tổng hợp tài nguyên, công suất và định thời sau Implementation trên Artix-7 35T}
-\label{tab:fpga_metrics}
 \end{table}
 
-Trong báo cáo DRC tại \nolinkurl{reports/drc.rpt}, mạch không có lỗi nghiêm trọng mà chỉ còn các cảnh báo tối ưu mức độ thông tin. Cụ thể, cảnh báo \texttt{DPOP-1/DPOP-2} phát sinh do giá trị reset mặc định khác 0 trên \texttt{u\_motor\_safety/wdt\_mul\_p1} khiến \texttt{MREG=0, PREG=0} và thanh ghi ống dẫn đặt ngoài khối DSP, còn \texttt{REQP-1839/1840} khuyến nghị dùng reset đồng bộ cho con trỏ địa chỉ BRAM thay vì reset bất đồng bộ. Cả hai đều không ảnh hưởng tới hoạt động vì con trỏ FIFO đã có mạch đồng bộ nhả reset riêng theo từng miền và thiết kế vẫn đạt biên WNS = $+0{,}944$\,ns.
+Trong báo cáo DRC tại \nolinkurl{reports/drc.rpt}, mạch không có lỗi nghiêm trọng mà chỉ còn các cảnh báo tối ưu mức độ thông tin. Cụ thể, cảnh báo \texttt{DPOP-1/DPOP-2} phát sinh do giá trị reset mặc định khác 0 trên \texttt{u\_motor\_safety/wdt\_mul\_p1} khiến \texttt{MREG=0, PREG=0} và thanh ghi ống dẫn đặt ngoài khối DSP, còn \texttt{REQP-1839/1840} khuyến nghị dùng reset đồng bộ cho con trỏ địa chỉ BRAM thay vì reset bất đồng bộ. Cả hai đều không ảnh hưởng tới hoạt động trong các kịch bản kiểm thử vì con trỏ FIFO đã có mạch đồng bộ nhả reset riêng theo từng miền và thiết kế vẫn đạt biên WNS = $+0{,}944$\,ns.
 
 \begin{figure}[H]
 \centering
@@ -122,13 +127,13 @@ Trong báo cáo DRC tại \nolinkurl{reports/drc.rpt}, mạch không có lỗi n
   \caption{Sơ đồ gán 31 chân I/O trên vỏ \texttt{csg324}}
 \end{subfigure}
 \\[6pt]
-\begin{subfigure}[t]{0.485\textwidth}
+\begin{subfigure}[t]{0.52\textwidth}
   \centering
   \imgbox[\textwidth]{03_vivado_impl_device.png}
   \caption{Bố trí vật lý trên die \texttt{xc7a35ticsg324-1L}}
 \end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.485\textwidth}
+\\[6pt]
+\begin{subfigure}[t]{0.95\textwidth}
   \centering
   \imgbox[\textwidth]{04_vivado_summary_design_runs.png}
   \caption{Tổng quan tài nguyên, định thời và 0 lỗi định tuyến}
@@ -139,31 +144,36 @@ Trong báo cáo DRC tại \nolinkurl{reports/drc.rpt}, mạch không có lỗi n
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}[t]{0.95\textwidth}
+\begin{subfigure}[t]{0.96\textwidth}
   \centering
   \imgbox[\textwidth]{05_vivado_utilization_hierarchy.png}
   \caption{Phân rã tài nguyên chi tiết theo từng module}
 \end{subfigure}
 \\[6pt]
-\begin{subfigure}[t]{0.95\textwidth}
+\begin{subfigure}[t]{0.96\textwidth}
   \centering
   \imgbox[\textwidth]{07_vivado_timing_summary.png}
   \caption{Timing Summary (WNS = $+0{,}944$\,ns, WHS = $+0{,}059$\,ns, WPWS = $+3{,}000$\,ns)}
 \end{subfigure}
-\\[6pt]
-\begin{subfigure}[t]{0.515\textwidth}
+\caption{Báo cáo phân rã tài nguyên theo module và tổng hợp định thời tĩnh trên Vivado 2025.2}
+\label{fig:vivado_reports}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.92\textwidth}
   \centering
   \imgbox[\textwidth]{06_vivado_power_report.png}
-  \caption{Power Report (0,190\,W, $T_j = 25{,}9\,^\circ$C)}
+  \caption{Vivado Power Report (ước tính vectorless 0,190\,W, $T_j = 25{,}9\,^\circ$C, mức tin cậy Medium)}
 \end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.455\textwidth}
+\\[6pt]
+\begin{subfigure}[t]{0.92\textwidth}
   \centering
   \imgbox[\textwidth]{09_vivado_clock_interaction.png}
-  \caption{Clock Interaction Matrix (\texttt{Clean/Timed})}
+  \caption{Clock Interaction Matrix (\texttt{Clean/Timed} trên các miền xung nhịp)}
 \end{subfigure}
-\caption{Báo cáo phân rã tài nguyên, định thời, công suất và kiểm tra CDC trên Vivado 2025.2}
-\label{fig:vivado_reports}
+\caption{Báo cáo công suất ước tính trên chip và ma trận tương tác xung nhịp trên Vivado 2025.2}
+\label{fig:vivado_pwr_cdc}
 \end{figure}
 
 \subsection{Nạp mạch, kiểm chứng tự động và phân tích gói tin Wireshark}
@@ -172,8 +182,8 @@ Sau khi thiết lập IP tĩnh PC là \texttt{192.168.1.100 / 255.255.255.0} (H�
 \begin{itemize}
   \item Lệnh \texttt{ping 192.168.1.10 -n 4} đạt 0\,\% mất gói với \texttt{TTL=64}, còn lệnh \texttt{arp -a} xác nhận ánh xạ sang MAC \texttt{00-0a-35-00-01-02} như Hình~\ref{fig:net_bringup}c.
   \item Cửa sổ Tera Term trên cổng \texttt{COM17} tốc độ 115.200\,bps hiển thị đầy đủ 5 thông điệp trạng thái hệ thống từ \texttt{uart\_status\_tx} ở Hình~\ref{fig:net_bringup}d.
-  \item Chương trình kiểm chứng tự động \texttt{hw\_verify.py} vượt qua toàn bộ \textbf{21/21 phép kiểm tra} từ Stage A đến Stage E, tỉ lệ ACK đạt \textbf{200/200 (100,00\,\%)} với phân bố RTT \textbf{min = 0,110\,ms, avg = 0,127\,ms, p50 = 0,118\,ms, p95 = 0,158\,ms, p99 = 0,230\,ms, max = 0,243\,ms} tại Hình~\ref{fig:hw_verify_ws}a.
-  \item Phân tích Wireshark xác nhận chuẩn từng byte: Hình~\ref{fig:hw_verify_ws}b ghi nhận gói ARP Reply và ICMP Echo Reply có \texttt{ttl=64}; Hình~\ref{fig:hw_verify_ws}c hiển thị gói lệnh UDP 5005 dài 16\,byte chứa header \texttt{4d 43} là chuỗi ``MC''; còn Hình~\ref{fig:hw_verify_ws}d cho thấy gói ACK 20\,byte từ FPGA mang header \texttt{4d 41} là chuỗi ``MA'', \texttt{TTL = 0x40} bằng 64 và \texttt{UDP Checksum = 0x0000}.
+  \item Chương trình kiểm chứng tự động \texttt{hw\_verify.py} vượt qua toàn bộ \textbf{21/21 phép kiểm tra} từ Stage A đến Stage E, tỉ lệ ACK đạt \textbf{200/200 (100,00\,\%)} với phân bố RTT \textbf{min = 0,110\,ms, avg = 0,127\,ms, p50 = 0,118\,ms, p95 = 0,158\,ms, p99 = 0,230\,ms, max = 0,243\,ms} tại Hình~\ref{fig:hw_verify_ws}a. Hai gói thăm dò đầu tiên ở Stage A (2,557\,ms, 0,820\,ms) và Stage C (1,602\,ms) có RTT cao hơn chuỗi 200 gói liên tiếp ở Stage E do chi phí khởi động nóng bộ đệm ARP, cơ chế gom ngắt card mạng và ngăn xếp socket UDP của Windows ở các gói đơn lẻ đầu tiên.
+  \item Phân tích Wireshark xác nhận chuẩn từng byte: Hình~\ref{fig:hw_verify_ws}b ghi nhận gói ARP Reply và ICMP Echo Reply có \texttt{ttl=64}; Hình~\ref{fig:wireshark_hex}a hiển thị chi tiết hex gói lệnh UDP 5005 dài 16\,byte chứa header \texttt{4d 43} (``MC''); còn Hình~\ref{fig:wireshark_hex}b cho thấy gói ACK 20\,byte từ FPGA mang header \texttt{4d 41} (``MA''), \texttt{TTL = 0x40} bằng 64 và \texttt{UDP Checksum = 0x0000}.
 \end{itemize}
 
 \begin{figure}[H]
@@ -207,85 +217,95 @@ Sau khi thiết lập IP tĩnh PC là \texttt{192.168.1.100 / 255.255.255.0} (H�
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}[t]{0.86\textwidth}
+\begin{subfigure}[t]{0.95\textwidth}
   \centering
-  \imgbox[\textwidth]{19_hw_verify_21_pass_benchmark.png}
+  \imgbox[\textwidth]{19_hw_verify_21_pass_zoom.png}
   \caption{Kết quả kiểm chứng tự động \texttt{hw\_verify.py}: 21/21 PASS, 200/200 ACK, RTT trung bình 0,127\,ms}
 \end{subfigure}
 \\[6pt]
-\begin{subfigure}[t]{0.86\textwidth}
+\begin{subfigure}[t]{0.95\textwidth}
   \centering
   \imgbox[\textwidth]{20_wireshark_arp_icmp_reply.png}
   \caption{Wireshark: gói ARP Reply và ICMP Echo Reply (\texttt{ttl=64})}
 \end{subfigure}
-\\[6pt]
-\begin{subfigure}[t]{0.485\textwidth}
-  \centering
-  \imgbox[\textwidth]{22_wireshark_udp_5005_cmd_hex.png}
-  \caption{Chi tiết hex gói CMD 16\,B (\texttt{4d 43} ``MC'')}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.485\textwidth}
-  \centering
-  \imgbox[\textwidth]{23_wireshark_udp_5005_ack_hex.png}
-  \caption{Chi tiết hex gói ACK 20\,B (\texttt{4d 41}, \texttt{CS=0x0000})}
-\end{subfigure}
-\caption{Kiểm chứng tự động \texttt{hw\_verify.py} và phân tích chi tiết gói tin trên Wireshark}
+\caption{Kiểm chứng tự động \texttt{hw\_verify.py} và bắt gói ARP/ICMP trên Wireshark}
 \label{fig:hw_verify_ws}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.96\textwidth}
+  \centering
+  \imgbox[\textwidth]{22_wireshark_udp_5005_cmd_hex_zoom.png}
+  \caption{Chi tiết hex gói CMD 16\,B trên Wireshark (\texttt{4d 43} ``MC'')}
+\end{subfigure}
+\\[6pt]
+\begin{subfigure}[t]{0.96\textwidth}
+  \centering
+  \imgbox[\textwidth]{23_wireshark_udp_5005_ack_hex_zoom.png}
+  \caption{Chi tiết hex gói ACK 20\,B trên Wireshark (\texttt{4d 41} ``MA'', \texttt{TTL=0x40}, \texttt{CS=0x0000})}
+\end{subfigure}
+\caption{Phân tích chi tiết từng byte khung lệnh CMD 16\,B và khung phản hồi ACK 20\,B trên Wireshark}
+\label{fig:wireshark_hex}
 \end{figure}
 
 \subsection{Thực nghiệm trên giao diện PC GUI, kit FPGA và máy hiện sóng}
 
-Bảng~\ref{tab:ops_test} và các Hình~\ref{fig:gui_test}--\ref{fig:scope_pwm} tổng hợp kết quả thực nghiệm trực tiếp qua \texttt{motor\_client\_gui.py}, quan sát LED vật lý trên kit Arty A7-35T và đo dạng sóng PWM 20\,kHz bằng máy hiện sóng tại chân \texttt{JA1 (G13)}. Trong mọi kịch bản đo kiểm, tỉ lệ mất gói đều duy trì ở mức 0,0\,\% với RTT hiển thị trên GUI trung bình 1,18--1,23\,ms\footnote{RTT đo trên giao diện GUI cao hơn khoảng 1\,ms so với kết quả đo thô từ \texttt{hw\_verify.py} (0,127\,ms) do chi phí vẽ lại đồ thị thời gian thực của Matplotlib và vòng lặp sự kiện Tkinter trên Windows.}.
+Bảng~\ref{tab:ops_test} và các Hình~\ref{fig:gui_test_run}--\ref{fig:scope_pwm} tổng hợp kết quả thực nghiệm trực tiếp qua \texttt{motor\_client\_gui.py}, quan sát LED vật lý trên kit Arty A7-35T + L298N + động cơ \textbf{JGA25-370-CE (12\,V, 280\,RPM)} (kèm video vận hành thực tế lưu tại Phụ lục~\ref{app:cmds}) và đo dạng sóng PWM 20\,kHz bằng máy hiện sóng số Rigol DS1102E tại chân \texttt{JA1 (G13)}. Trong mọi kịch bản đo kiểm, tỉ lệ mất gói đều duy trì ở mức 0,0\,\% với RTT hiển thị trên GUI trung bình 1,18--1,23\,ms\footnote{RTT đo trên giao diện GUI cao hơn khoảng 1\,ms so với kết quả đo thô từ \texttt{hw\_verify.py} (0,127\,ms) do chi phí vẽ lại đồ thị thời gian thực của Matplotlib và vòng lặp sự kiện Tkinter trên Windows.}.
 
 \begin{table}[H]
 \centering
+\caption{Kết quả kiểm tra vận hành thực tế trên kit Arty A7-35T + L298N + động cơ JGA25-370-CE}
+\label{tab:ops_test}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}lXc@{}}
 \toprule
 \textbf{Kịch bản thực nghiệm} & \textbf{Kết quả quan sát thực tế trên PC GUI, Kit và Oscilloscope} & \textbf{Kết luận} \\
 \midrule
-Nạp bitstream \& cắm LAN & \texttt{LD0\_G} sáng xanh lá báo PHY Link UP 100M; \texttt{LD4..LD7} tắt an toàn & Đạt \\
+Nạp bitstream \& cắm LAN & \texttt{LD0\_G} sáng xanh lá báo PHY Link UP; \texttt{LD4..LD7} tắt an toàn & Đạt \\
 Ping (5005) \& Echo (5006) & GUI nhận \texttt{ACK\_OK} và chuỗi \texttt{TTCS2\_ECHO\_...}, mất gói 0,0\,\% & Đạt \\
-Chạy thuận FWD 25\,\%, 75\,\% & \texttt{LD4 + LD5} sáng, \texttt{LD0\_B} nhấp nháy khi thu gói, động cơ quay thuận, mất gói 0,0\,\% & Đạt \\
-Đo PWM 20\,kHz chân \texttt{JA1} & Máy hiện sóng xác nhận $f \approx 20\text{\,kHz}$ với duty chuẩn 25\,\%, 50\,\%, 75\,\% & Đạt \\
-Chạy nghịch REV 50\,\% & \texttt{LD4 + LD6} sáng, động cơ đảo sang chiều nghịch sau 150\,ms nghỉ bảo vệ & Đạt \\
+Chạy thuận FWD 25\,\%, 75\,\% & \texttt{LD4 + LD5} sáng xanh lá, \texttt{LD0\_B} nhấp nháy khi thu gói, động cơ quay thuận, mất gói 0,0\,\% & Đạt \\
+Đo PWM 20\,kHz chân \texttt{JA1} & Rigol DS1102E đo $f = 20{,}00\text{\,kHz}$; \texttt{+Wid} = 12,40 / 24,80 / 37,40\,$\mu$s; \texttt{+Duty} = 24,8\,\% / 49,6\,\% / 74,8\,\% (sai lệch 0,2--0,4\,\%) & Đạt \\
+Chạy nghịch REV 50\,\% & \texttt{LD4 + LD6} sáng xanh lá, động cơ đảo sang chiều nghịch sau 150\,ms nghỉ bảo vệ & Đạt \\
 Tiêm lỗi CRC / tham số & GUI nhận chính xác \texttt{ERR\_BAD\_CRC} và \texttt{ERR\_BAD\_PARAM} & Đạt \\
-Ngắt Heartbeat (WDT) & Sau thời hạn 1.000\,ms, \texttt{LD7} sáng đỏ khóa lỗi, động cơ dừng; \texttt{CLEAR\_FAULT} phục hồi ổn định & Đạt \\
+Ngắt Heartbeat (WDT) & Sau thời hạn 1.000\,ms, đèn \texttt{LD7} trên kit sáng (màu xanh lá) và chỉ thị \texttt{LD7} trên GUI chuyển đỏ báo khóa lỗi, động cơ dừng; \texttt{CLEAR\_FAULT} phục hồi ổn định & Đạt \\
 Nhấn nút cứng \texttt{BTN0} & Động cơ ngắt tức thời, \texttt{LD4..LD7} tắt hết, UART xuất \texttt{[BTN] ESTOP} & Đạt \\
 \bottomrule
 \end{tabularx}
-\caption{Kết quả kiểm tra vận hành thực tế trên kit Arty A7-35T + L298N}
-\label{tab:ops_test}
 \end{table}
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}[t]{0.485\textwidth}
+\begin{subfigure}[t]{0.90\textwidth}
   \centering
   \imgbox[\textwidth]{25_gui_fwd_25pct_rtt.png}
-  \caption{Chạy thuận FWD 25\,\% (\texttt{LD4+LD5}, 424/424 ACK)}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.485\textwidth}
-  \centering
-  \imgbox[\textwidth]{27_gui_rev_50pct_rtt.png}
-  \caption{Chạy nghịch REV 50\,\% (\texttt{LD4+LD6}, 864/864 ACK)}
+  \caption{Chạy thuận FWD 25\,\% (\texttt{LD4+LD5} sáng, 424/424 ACK, mất gói 0,0\,\%)}
 \end{subfigure}
 \\[6pt]
-\begin{subfigure}[t]{0.485\textwidth}
+\begin{subfigure}[t]{0.90\textwidth}
+  \centering
+  \imgbox[\textwidth]{27_gui_rev_50pct_rtt.png}
+  \caption{Chạy nghịch REV 50\,\% (\texttt{LD4+LD6} sáng, 864/864 ACK, mất gói 0,0\,\%)}
+\end{subfigure}
+\caption{Kết quả điều khiển chạy thuận và đảo chiều trên giao diện \texttt{motor\_client\_gui.py}}
+\label{fig:gui_test_run}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.90\textwidth}
   \centering
   \imgbox[\textwidth]{28_gui_proto_errors_and_wdt_fault.png}
-  \caption{Tiêm lỗi giao thức và kích hoạt \texttt{WDT Fault}}
+  \caption{Tiêm lỗi giao thức (\texttt{BAD\_CRC}, \texttt{BAD\_PARAM}) và kích hoạt khóa lỗi \texttt{WDT Fault} (chỉ thị \texttt{LD7} trên GUI báo đỏ)}
 \end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.485\textwidth}
+\\[6pt]
+\begin{subfigure}[t]{0.90\textwidth}
   \centering
   \imgbox[\textwidth]{29_gui_clear_fault_recovery.png}
-  \caption{Gửi \texttt{CLEAR\_FAULT} xóa khóa lỗi, về STOP an toàn}
+  \caption{Gửi \texttt{CLEAR\_FAULT} xóa khóa lỗi Watchdog, đưa FPGA về trạng thái STOP an toàn (\texttt{Dir=STOP, Duty=0\,\%}, cả 5 đèn ảo tắt; thanh trượt 75\,\% chỉ là giá trị đặt sẵn chưa gửi)}
 \end{subfigure}
-\caption{Kết quả điều khiển, tiêm lỗi và phục hồi trên giao diện \texttt{motor\_client\_gui.py}}
-\label{fig:gui_test}
+\caption{Kết quả kiểm tra tiêm lỗi giao thức, chốt lỗi Watchdog và phục hồi trên \texttt{motor\_client\_gui.py}}
+\label{fig:gui_test_fault}
 \end{figure}
 
 \begin{figure}[H]
@@ -293,19 +313,19 @@ Nhấn nút cứng \texttt{BTN0} & Động cơ ngắt tức thời, \texttt{LD4.
 \begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{30_hw_kit_fwd_ld4_ld5.jpg}
-  \caption{Quay thuận FWD (\texttt{LD4+LD5} sáng)}
+  \caption{Quay thuận FWD (\texttt{LD4+LD5} trên kit sáng xanh lá)}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{31_hw_kit_rev_ld4_ld6.jpg}
-  \caption{Quay nghịch REV (\texttt{LD4+LD6} sáng)}
+  \caption{Quay nghịch REV (\texttt{LD4+LD6} trên kit sáng xanh lá)}
 \end{subfigure}
 \\[6pt]
 \begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{32_hw_kit_wdt_fault_ld7.jpg}
-  \caption{Chốt lỗi Watchdog (\texttt{LD7} sáng đỏ)}
+  \caption{Chốt lỗi Watchdog (đèn \texttt{LD7} trên kit sáng xanh lá; đèn đỏ là đèn nguồn \texttt{POWER})}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.485\textwidth}
@@ -313,30 +333,32 @@ Nhấn nút cứng \texttt{BTN0} & Động cơ ngắt tức thời, \texttt{LD4.
   \imgbox[\textwidth]{33_hw_kit_stop_estop_all_off.jpg}
   \caption{Dừng động cơ / E-Stop (\texttt{LD4..LD7} tắt)}
 \end{subfigure}
-\caption{Ảnh thực nghiệm trạng thái LED và động cơ trên kit Arty A7-35T + L298N (đèn \texttt{LD0\_G} xanh lá)}
+\caption{Ảnh thực nghiệm trạng thái LED và động cơ JGA25-370-CE trên kit Arty A7-35T + L298N (đèn \texttt{LD0\_G} xanh lá)}
 \label{fig:kit_hw}
 \end{figure}
+
+Quan sát kết quả đo trực tiếp trên máy hiện sóng số Rigol DS1102E tại chân \texttt{JA1 (G13}, chuẩn \texttt{LVCMOS33}, thang đo \texttt{CH1 = 500\,mV/div}, \texttt{10,00\,$\mu$s/div}, ngưỡng kích \texttt{1,70\,V}) ở Hình~\ref{fig:scope_pwm} cho thấy dạng sóng xung vuông có biên độ xấp xỉ 3,3\,V và tần số ổn định ở \textbf{20,00\,kHz} (chu kỳ 50,00\,$\mu$s). Tại các mức đặt 25\,\%, 50\,\% và 75\,\%, độ rộng xung dương đo được lần lượt là \textbf{12,40\,$\mu$s} (\texttt{+Duty = 24,8\,\%}), \textbf{24,80\,$\mu$s} (\texttt{+Duty = 49,6\,\%}) và \textbf{37,40\,$\mu$s} (\texttt{+Duty = 74,8\,\%}). Sai lệch nhỏ từ 0,2\,\% đến 0,4\,\% (0,10--0,20\,$\mu$s) so với giá trị lý thuyết (12,50 / 25,00 / 37,50\,$\mu$s) nằm trong giới hạn độ phân giải lấy mẫu màn hình ở thang thời gian 10\,$\mu$s/div và độ dốc sườn xung qua đầu dò.
 
 \begin{figure}[H]
 \centering
 \begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{34_scope_pwm_20khz_25pct.jpg}
-  \caption{Dạng sóng PWM 20\,kHz tại duty 25\,\%}
+  \caption{PWM 20,00\,kHz đặt 25\,\% (\texttt{+Wid=12,40\,$\mu$s}, \texttt{+Duty=24,8\,\%})}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{35_scope_pwm_20khz_50pct.jpg}
-  \caption{Dạng sóng PWM 20\,kHz tại duty 50\,\%}
+  \caption{PWM 20,00\,kHz đặt 50\,\% (\texttt{+Wid=24,80\,$\mu$s}, \texttt{+Duty=49,6\,\%})}
 \end{subfigure}
 \\[6pt]
 \begin{subfigure}[t]{0.485\textwidth}
   \centering
   \imgbox[\textwidth]{36_scope_pwm_20khz_75pct.jpg}
-  \caption{Dạng sóng PWM 20\,kHz tại duty 75\,\%}
+  \caption{PWM 20,00\,kHz đặt 75\,\% (\texttt{+Wid=37,40\,$\mu$s}, \texttt{+Duty=74,8\,\%})}
 \end{subfigure}
-\caption{Dạng sóng xung PWM 20\,kHz đo thực tế trên chân \texttt{JA1 (G13)} bằng máy hiện sóng}
+\caption{Dạng sóng xung PWM 20\,kHz đo thực tế trên chân \texttt{JA1 (G13)} bằng máy hiện sóng Rigol DS1102E}
 \label{fig:scope_pwm}
 \end{figure}
 
@@ -346,6 +368,8 @@ Bảng~\ref{tab:debug} tổng hợp các tình huống lỗi thực tế đã g�
 
 \begin{table}[H]
 \centering
+\caption{Tổng hợp lỗi thường gặp và hướng xử lý khi chạy thực nghiệm}
+\label{tab:debug}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}lX@{}}
 \toprule
@@ -353,10 +377,8 @@ Bảng~\ref{tab:debug} tổng hợp các tình huống lỗi thực tế đã g�
 \midrule
 GUI báo \texttt{ACK\_OK} nhưng động cơ không quay & Chưa tháo jumper \texttt{ENA} trên L298N, thiếu dây nối chung GND với Arty A7 hoặc chưa bật nguồn động cơ \\
 Không ping được \texttt{192.168.1.10} & Card mạng PC chưa gán IP tĩnh lớp \texttt{192.168.1.x}, hoặc đèn \texttt{LD0\_G} chưa sáng (kiểm tra cáp LAN / \texttt{eth\_mii\_rst\_n}) \\
-Gửi \texttt{SET\_MOTOR} bị trả \texttt{ERR\_WDT\_FAULT} & Watchdog đã chốt lỗi do mất heartbeat (\texttt{LD7} sáng đỏ); gửi \texttt{CMD\_CLEAR\_FAULT (0x05)} để mở khóa \\
+Gửi \texttt{SET\_MOTOR} bị trả \texttt{ERR\_WDT\_FAULT} & Watchdog đã chốt lỗi do mất heartbeat (đèn \texttt{LD7} trên kit sáng xanh lá, chỉ thị \texttt{LD7} trên GUI báo đỏ); gửi \texttt{CMD\_CLEAR\_FAULT (0x05)} để mở khóa \\
 Động cơ đứng yên dù gửi lệnh chạy & Nút \texttt{BTN0} đang bị giữ mức cao, hoặc mạch đang trong 150\,ms nghỉ bảo vệ đảo chiều (\texttt{stat\_reversing = 1}) \\
 \bottomrule
 \end{tabularx}
-\caption{Tổng hợp lỗi thường gặp và hướng xử lý khi chạy thực nghiệm}
-\label{tab:debug}
 \end{table}

@@ -1,6 +1,7 @@
 % =============================================================================
 % PHẦN 2: THIẾT KẾ HỆ THỐNG
 % =============================================================================
+\clearpage
 \section{Thiết kế hệ thống}
 
 \subsection{Sơ đồ khối và luồng dữ liệu}
@@ -13,12 +14,12 @@ Hình~\ref{fig:sys_arch} thể hiện kiến trúc tổng thể cùng ranh giớ
 \begin{tikzpicture}[
   font=\footnotesize,
   >=Stealth,
-  blk/.style={draw=black, rounded corners=2pt, align=center, minimum height=0.88cm, inner sep=4pt, fill=white},
+  blk/.style={draw=black, rounded corners=2pt, align=center, minimum height=0.92cm, inner sep=4pt, fill=white},
   sysblk/.style={blk, thick, fill=white},
   rxblk/.style={blk, thick, dashed, fill=black!5},
   txblk/.style={blk, thick, dash pattern=on 4pt off 2pt on 1pt off 2pt, fill=black!9},
   coreblk/.style={blk, very thick, fill=white},
-  extblk/.style={blk, thick, fill=black!12},
+  extblk/.style={blk, thick, fill=black!16},
   fifoblk/.style={blk, thick, double, fill=black!3},
   sysarr/.style={thick, black},
   rxarr/.style={thick, dashed, black},
@@ -27,66 +28,72 @@ Hình~\ref{fig:sys_arch} thể hiện kiến trúc tổng thể cùng ranh giớ
   lbl/.style={font=\scriptsize, fill=white, inner sep=1pt}
 ]
 
-% External PHY & L298N
-\node[extblk, minimum width=2.9cm] (phy) at (-6.0, 0.0) {\textbf{TI DP83848J PHY}\\MII 25 MHz + MDIO};
-\node[extblk, minimum width=2.6cm] (l298n) at (7.8, -3.7) {\textbf{Cầu H L298N}\\+ Động cơ DC\\+ LEDs / UART};
+% External PHY (left)
+\node[extblk, minimum width=3.0cm, minimum height=2.5cm] (phy) at (-6.3, 0.0) {\textbf{TI DP83848J PHY}\\(Ngoại vi ngoài)\\MII 25\,MHz + MDIO};
 
-% Clock & Reset + MDIO
-\node[sysblk, minimum width=3.1cm] (clkrst) at (-2.0, 3.1) {\textbf{clk\_rst\_mgr}\\MMCM 100/25 MHz\\ODDR + Reset Sync};
-\node[sysblk, minimum width=2.8cm] (mdio) at (-6.0, 3.1) {\textbf{mdio\_ctrl}\\MDC 1,56 MHz\\Link Monitor};
+% Clock & Reset + MDIO (top row)
+\node[sysblk, minimum width=3.2cm] (clkrst) at (-2.0, 3.2) {\textbf{clk\_rst\_mgr}\\MMCM 100/25\,MHz\\ODDR + Reset Sync};
+\node[sysblk, minimum width=2.9cm] (mdio) at (-6.3, 3.2) {\textbf{mdio\_ctrl}\\MDC 1,56\,MHz\\Link Monitor};
 
-% MAC RX + RX FIFO
-\node[rxblk, minimum width=2.5cm] (macrx) at (-2.1, 0.9) {\textbf{mii\_mac\_rx}\\SFD + Byte\\CRC-32 Check};
-\node[fifoblk, minimum width=2.6cm] (rxfifo) at (1.3, 0.9) {\textbf{u\_rx\_fifo}\\Async Gray FIFO\\2048 $\times$ 10 bit};
+% MAC RX + RX FIFO + Parser + Net Engines (upper middle row)
+\node[rxblk, minimum width=2.5cm] (macrx) at (-2.0, 1.0) {\textbf{mii\_mac\_rx}\\SFD + Byte\\CRC-32 Check};
+\node[fifoblk, minimum width=2.6cm] (rxfifo) at (1.4, 1.0) {\textbf{u\_rx\_fifo}\\Async Gray FIFO\\2048 $\times$ 10\,bit};
+\node[sysblk, minimum width=2.7cm] (parser) at (4.8, 1.0) {\textbf{eth\_rx\_parser}\\Eth II / IPv4\\Checksum + Lọc};
+\node[sysblk, minimum width=3.1cm] (neteng) at (9.9, 1.0) {\textbf{arp\_responder}\\\textbf{icmp\_responder}\\\textbf{udp\_echo\_engine}};
 
-% MAC TX + TX FIFO
-\node[txblk, minimum width=2.5cm] (mactx) at (-2.1, -1.1) {\textbf{mii\_mac\_tx}\\Preamble + Pad\\CRC-32 + IFG};
-\node[fifoblk, minimum width=2.6cm] (txfifo) at (1.3, -1.1) {\textbf{u\_tx\_fifo}\\Async Gray FIFO\\2048 $\times$ 9 bit};
+% MAC TX + TX FIFO + Builder + Proto Engine (lower middle row)
+\node[txblk, minimum width=2.5cm] (mactx) at (-2.0, -1.2) {\textbf{mii\_mac\_tx}\\Preamble + Pad\\CRC-32 + IFG};
+\node[fifoblk, minimum width=2.6cm] (txfifo) at (1.4, -1.2) {\textbf{u\_tx\_fifo}\\Async Gray FIFO\\2048 $\times$ 9\,bit};
+\node[sysblk, minimum width=2.7cm] (builder) at (4.8, -1.2) {\textbf{eth\_tx\_builder}\\Ưu tiên 4 kênh\\IPv4 Cksum + Gray};
+\node[sysblk, minimum width=3.1cm] (proto) at (9.9, -1.2) {\textbf{motor\_proto\_engine}\\Cổng 5005 + CRC-16\\ACK 20\,B + Seq Filter};
 
-% Parser & Builders
-\node[sysblk, minimum width=2.7cm] (parser) at (4.5, 1.5) {\textbf{eth\_rx\_parser}\\Eth II / IPv4\\Checksum + Lọc};
-\node[sysblk, minimum width=2.7cm] (builder) at (4.5, -0.9) {\textbf{eth\_tx\_builder}\\Ưu tiên 4 kênh\\IPv4 Cksum + Gray};
+% Motor Safety + Core + UART (bottom logic row)
+\node[coreblk, minimum width=3.6cm] (safety) at (3.8, -3.7) {\textbf{motor\_safety\_wrapper}\\\textbf{+ motor\_ctrl\_core}\\PWM 20\,kHz, Dead-time\\Pause 150\,ms, WDT, BTN0};
+\node[sysblk, minimum width=2.8cm] (uart) at (-2.0, -3.7) {\textbf{uart\_status\_tx}\\115.200\,bps\\5 bản tin ROM};
 
-% Protocol Engines
-\node[sysblk, minimum width=3.0cm] (neteng) at (7.8, 1.5) {\textbf{arp\_responder}\\\textbf{icmp\_responder}\\\textbf{udp\_echo\_engine}};
-\node[sysblk, minimum width=3.1cm] (proto) at (3.6, -3.7) {\textbf{motor\_proto\_engine}\\Cổng 5005 + CRC-16\\ACK 20B + Seq Filter};
+% External L298N + USB-UART (external bottom row, distinct shading)
+\node[extblk, minimum width=3.8cm] (l298n) at (3.8, -5.7) {\textbf{Cầu H L298N + Động cơ DC}\\+ LEDs (\texttt{LD4..LD7, JA4})};
+\node[extblk, minimum width=2.8cm] (pcuart) at (-2.0, -5.7) {\textbf{USB-UART (PC)}\\Tera Term 115.200\,bps};
 
-% Motor Safety + Core + UART
-\node[coreblk, minimum width=3.2cm] (safety) at (-0.8, -3.7) {\textbf{motor\_safety\_wrapper}\\\textbf{+ motor\_ctrl\_core}\\PWM 20 kHz, Deadtime\\Pause 150 ms, WDT, BTN0};
-\node[sysblk, minimum width=2.4cm] (uart) at (-4.9, -3.7) {\textbf{uart\_status\_tx}\\115.200 bps\\5 bản tin ROM};
-
-% Connections
-\draw[->, rxarr] (phy.east |- macrx) -- node[above,lbl]{\texttt{RXD[3:0]}} (macrx.west);
+% RX data path
+\draw[->, rxarr] ([yshift=7mm]phy.east) -- (phy.east |- macrx) -- node[above,lbl]{\texttt{RXD[3:0]}} (macrx.west);
 \draw[->, rxarr] (macrx) -- node[above,lbl]{10b} (rxfifo);
 \draw[->, sysarr] (rxfifo) -- (parser);
 
-\draw[<-, txarr] (phy.east |- mactx) -- node[below,lbl]{\texttt{TXD[3:0]}} (mactx.west);
+% TX data path
+\draw[<-, txarr] ([yshift=-7mm]phy.east) -- (phy.east |- mactx) -- node[below,lbl]{\texttt{TXD[3:0]}} (mactx.west);
 \draw[<-, txarr] (mactx) -- node[above,lbl]{9b} (txfifo);
 \draw[<-, sysarr] (txfifo) -- (builder);
 
-\draw[<->, sysarr] (parser) -- (neteng);
-\draw[->, sysarr] (neteng.south) |- (builder.east);
+% Parser <-> Net Engines -> Builder
+\draw[->, sysarr] ([yshift=2.5mm]parser.east) -- node[above,lbl]{ARP/ICMP/5006} ([yshift=2.5mm]neteng.west);
+\draw[->, sysarr] ([xshift=-8mm]neteng.south) -- ++(0,-0.45) -| ([xshift=4mm]builder.north);
 
-\draw[->, sysarr] (parser.south) -- ++(0,-0.25) -- ++(1.65,0) |- ([yshift=2mm]proto.east);
-\draw[->, sysarr] (proto.north -| builder.south) -- (builder.south);
+% Direct arrow Parser -> motor_proto_engine (UDP 5005) & Proto -> Builder (ACK 20B)
+\draw[->, sysarr] ([yshift=-2.5mm]parser.east) -- ++(0.6,0) |- node[pos=0.76,above=1pt,lbl]{\texttt{UDP 5005}} ([yshift=2.5mm]proto.west);
+\draw[->, sysarr] ([yshift=-2.5mm]proto.west) -- node[below=2pt,lbl]{ACK 20\,B} ([yshift=-2.5mm]builder.east);
 
-\draw[->, sysarr] ([yshift=2mm]proto.west) -- node[above,lbl]{cmd} ([yshift=2mm]safety.east);
-\draw[->, sysarr] ([yshift=-2mm]safety.east) -- node[below,lbl]{status} ([yshift=-2mm]proto.west);
+% Proto <-> Safety
+\draw[->, sysarr] ([xshift=-3mm]proto.south) |- node[pos=0.78,above,lbl]{\texttt{cmd}} ([yshift=2.5mm]safety.east);
+\draw[->, sysarr] ([yshift=-2.5mm]safety.east) -| node[pos=0.22,below,lbl]{\texttt{status}} ([xshift=4mm]proto.south);
 
-\draw[->, corearr] (safety.south) -- ++(0,-0.45) -| (l298n.south);
-\draw[->, sysarr] (safety.west) -- node[above,lbl]{ev} (uart.east);
-\draw[->, sysarr] (uart.south) -- ++(0,-0.28) -| ([xshift=-4mm]l298n.south);
+% Safety -> L298N, Safety -> UART -> USB-UART
+\draw[->, corearr] (safety.south) -- node[right=2pt,lbl]{PWM, IN1/2, LEDs} (l298n.north);
+\draw[->, sysarr] (safety.west) -- node[above,lbl]{\texttt{ev\_wdt / ev\_btn}} (uart.east);
+\draw[->, sysarr] (uart.south) -- node[right=2pt,lbl]{\texttt{usb\_uart\_txd}} (pcuart.north);
 
-\draw[<->, sysarr] (phy.north) -- node[left,lbl]{MDC/MDIO} (mdio.south);
-\draw[->, sysarr] (mdio.west) -- ++(-0.35,0) |- node[near start,left,lbl]{link} (uart.west);
-\draw[->, sysarr] ([xshift=-7mm]clkrst.south) -- ++(0,-0.45) -| node[near end,right,lbl]{25M, rst} ([xshift=6mm]phy.north);
+% MDIO & clk_rst_mgr -> PHY (no overlapping labels, clean link path outside legend)
+\draw[<->, sysarr] ([xshift=-4mm]phy.north) -- node[left=1pt,lbl]{MDC/MDIO} ([xshift=-4mm]mdio.south);
+\draw[->, sysarr] ([xshift=-6mm]clkrst.south) -- ++(0,-0.55) -| node[pos=0.25,above,lbl]{25\,MHz, \texttt{rst}} ([xshift=7mm]phy.north);
+\draw[->, sysarr] (mdio.west) -- ++(-0.55,0) |- node[pos=0.25,left,lbl]{\texttt{link}} (uart.west);
 
-% Monochrome Legend
-\node[draw=black!60, rounded corners=2pt, fill=white, font=\scriptsize, anchor=north west] at (-7.6, -4.85) {%
-  \tikz[baseline=-0.5ex]\draw[thick] (0,0)--(0.55,0); \texttt{clk\_sys} 100\,MHz \quad
-  \tikz[baseline=-0.5ex]\draw[thick,dashed] (0,0)--(0.55,0); \texttt{eth\_mii\_rx\_clk} 25\,MHz \quad
-  \tikz[baseline=-0.5ex]\draw[thick,dash pattern=on 4pt off 2pt on 1pt off 2pt] (0,0)--(0.55,0); \texttt{eth\_mii\_tx\_clk} 25\,MHz \quad
-  \tikz[baseline=-0.5ex]\draw[very thick] (0,0)--(0.55,0); PWM/Cầu H%
+% Monochrome Legend (cleanly below all blocks & routes)
+\node[draw=black!60, rounded corners=2pt, fill=white, font=\scriptsize, anchor=north] at (1.2, -6.55) {%
+  \tikz[baseline=-0.5ex]\draw[thick] (0,0)--(0.5,0); \texttt{clk\_sys} 100\,MHz \quad
+  \tikz[baseline=-0.5ex]\draw[thick,dashed] (0,0)--(0.5,0); \texttt{eth\_mii\_rx\_clk} 25\,MHz \quad
+  \tikz[baseline=-0.5ex]\draw[thick,dash pattern=on 4pt off 2pt on 1pt off 2pt] (0,0)--(0.5,0); \texttt{eth\_mii\_tx\_clk} 25\,MHz \quad
+  \tikz[baseline=-0.5ex]\draw[very thick] (0,0)--(0.5,0); PWM/Cầu H \quad
+  \tikz[baseline=-0.5ex]\draw[fill=black!16,draw=black] (0,-0.08) rectangle (0.3,0.14); Ngoại vi ngoài%
 };
 
 \end{tikzpicture}%
@@ -173,6 +180,8 @@ Toàn bộ thiết kế gồm \textbf{17 module Verilog} tổng hợp được t
 
 \begin{table}[H]
 \centering
+\caption{Phân chia chức năng 17 module Verilog trong thư mục \nolinkurl{rtl/}}
+\label{tab:modules}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}llX@{}}
 \toprule
@@ -197,8 +206,6 @@ Toàn bộ thiết kế gồm \textbf{17 module Verilog} tổng hợp được t
 \texttt{uart\_status\_tx} & 100\,MHz & Bộ phát UART 115.200\,bps dùng ROM nội bộ in tự động 5 thông điệp trạng thái \\
 \bottomrule
 \end{tabularx}
-\caption{Phân chia chức năng 17 module Verilog trong thư mục \nolinkurl{rtl/}}
-\label{tab:modules}
 \end{table}
 
 \subsection{Cổng vào ra và tham số hóa khối đỉnh}
@@ -208,8 +215,8 @@ Khối đỉnh \texttt{top\_rtl\_motor\_eth} tham số hóa toàn bộ 6 hằng 
 \subsection{Quản lý xung nhịp, Reset và giám sát PHY}
 
 \begin{itemize}
-  \item \textbf{\texttt{clk\_rst\_mgr}:} Xung thạch anh 100\,MHz đi qua bộ đệm \texttt{IBUF} tới \texttt{MMCME2\_BASE} với $D = 1$, $M = 10{,}0$, $O_0 = 10{,}0$ và $O_1 = 40$ cho phép tổng hợp chuẩn hai xung nhịp $100{,}000\text{\,MHz}$ và $25{,}000\text{\,MHz}$ với sai số 0\,ppm, đồng thời giữ $f_{\text{VCO}}$ nằm trong dải hoạt động $600\text{--}1.200\text{\,MHz}$ của Artix-7 speed grade \texttt{-1}. Xung 25\,MHz được xuất ra chân \texttt{eth\_ref\_clk} thông qua primitive \texttt{ODDR} đặt \texttt{D1 = 1, D2 = 0} thay vì nối trực tiếp đường clock ra pad, giúp giảm jitter và đảm bảo chất lượng sườn xung cho PHY DP83848J. Sau khi \texttt{sys\_rst\_n} được đồng bộ nhả qua 2 flip-flop, bộ đếm 24-bit tiếp tục giữ \texttt{eth\_mii\_rst\_n = 0} đủ 20\,ms để PHY khởi tạo ổn định trước khi nhận khung MDIO/MII.
-  \item \textbf{\texttt{mdio\_ctrl}:} Chia xung 100\,MHz cho 64 để tạo \texttt{MDC} thấp hơn giới hạn 2,5\,MHz của IEEE 802.3. Tín hiệu hai chiều \texttt{eth\_mdio} kết nối qua \texttt{IOBUF} và đi qua bộ đồng bộ 2 tầng \texttt{mdio\_i\_s1/s2}. Cứ mỗi 50\,ms, FSM đọc thanh ghi \texttt{BMSR} địa chỉ \texttt{0x01} tại PHY địa chỉ \texttt{5'd1}, sau đó chốt bit \texttt{rx\_reg[1]} ở cạnh lên thứ 64 tương ứng \texttt{BMSR[2]} làm cờ \texttt{phy\_link\_up}.
+  \item \textbf{\texttt{clk\_rst\_mgr}:} Xung thạch anh 100\,MHz đi qua bộ đệm \texttt{IBUF} tới \texttt{MMCME2\_BASE} với $D = 1$, $M = 10{,}0$, $O_0 = 10{,}0$ và $O_1 = 40$ cho phép tổng hợp chuẩn hai xung nhịp $100{,}000\text{\,MHz}$ và $25{,}000\text{\,MHz}$ với sai số 0\,ppm, đồng thời giữ $f_{\text{VCO}}$ nằm trong dải hoạt động $600\text{--}1.200\text{\,MHz}$ của Artix-7 speed grade \texttt{-1} \cite{ug472}. Xung 25\,MHz được xuất ra chân \texttt{eth\_ref\_clk} thông qua primitive \texttt{ODDR} đặt \texttt{D1 = 1, D2 = 0} thay vì nối trực tiếp đường clock ra pad, giúp giảm jitter và đảm bảo chất lượng sườn xung cho PHY DP83848J. Sau khi \texttt{sys\_rst\_n} được đồng bộ nhả qua 2 flip-flop, bộ đếm 24-bit tiếp tục giữ \texttt{eth\_mii\_rst\_n = 0} đủ 20\,ms để PHY khởi tạo ổn định trước khi nhận khung MDIO/MII.
+  \item \textbf{\texttt{mdio\_ctrl}:} Chia xung 100\,MHz cho 64 để tạo \texttt{MDC} thấp hơn giới hạn 2,5\,MHz của IEEE 802.3 \cite{ieee8023}. Tín hiệu hai chiều \texttt{eth\_mdio} kết nối qua \texttt{IOBUF} và đi qua bộ đồng bộ 2 tầng \texttt{mdio\_i\_s1/s2}. Cứ mỗi 50\,ms, FSM đọc thanh ghi \texttt{BMSR} địa chỉ \texttt{0x01} tại PHY địa chỉ \texttt{5'd1} qua 64 chu kỳ \texttt{MDC} (dịch 16\,bit dữ liệu từ \texttt{bit\_idx = 48} đến \texttt{63}). Do sử dụng phép gán không chặn (\texttt{<=}) trong Verilog, tại cạnh lên \texttt{mdc\_rise} thứ 64 (\texttt{bit\_idx = 63}, đang dịch bit cuối \texttt{BMSR[0]} vào \texttt{rx\_reg}), thanh ghi \texttt{rx\_reg[14:0]} trước khi dịch đang giữ đúng 15\,bit \texttt{BMSR[15:1]}; vì vậy bit \texttt{rx\_reg[1]} được chốt làm cờ \texttt{phy\_link\_up} tương ứng chính xác với bit \texttt{BMSR[2]} (\textit{Link Status}).
 \end{itemize}
 \begin{align}
   f_{\text{VCO}} &= f_{\text{in}} \cdot \frac{M}{D} = 100 \cdot \frac{10}{1} = 1.000\text{\,MHz}, &
@@ -217,11 +224,12 @@ Khối đỉnh \texttt{top\_rtl\_motor\_eth} tham số hóa toàn bộ 6 hằng 
   f_{\text{MDC}} &= \frac{f_{\text{clk}}}{64} = \frac{100}{64} = 1{,}5625\text{\,MHz} < 2{,}5\text{\,MHz}. &&
 \end{align}
 
-\subsection{Bộ thu/phát MII và chuyển miền xung nhịp}
+\subsection{Bộ thu/phát MII và đồng bộ bộ đệm FIFO hai miền xung nhịp}
 
 \begin{itemize}
   \item \textbf{\texttt{mii\_mac\_rx}:} Hoạt động ở miền 25\,MHz và gắn thuộc tính \texttt{(* IOB = "TRUE" *)} lên các thanh ghi chốt đầu vào \texttt{rx\_dv\_r}, \texttt{rx\_er\_r} cùng \texttt{rxd\_r} tại 6 khối \texttt{ILOGIC} để cố định độ trễ từ pad vào flip-flop. Máy trạng thái 6 trạng thái gồm \texttt{S\_IDLE}, \texttt{S\_PREAMBLE}, \texttt{S\_DATA\_LO}, \texttt{S\_DATA\_HI}, \texttt{S\_DROP} và \texttt{S\_WAIT\_EOF} thực hiện ghép byte, phát hiện lỗi nibble lẻ \textit{dribble error} và chỉ đặt \texttt{fcs\_ok = 1} khi đồng thời thỏa \texttt{!err\_seen}, \texttt{crc\_reg == 32'hDEBB20E3} cùng chiều dài 64--1.522\,byte. Nếu FIFO tạm đầy ngay tại EOF, FSM chuyển sang \texttt{S\_WAIT\_EOF} chờ ghi xong marker EOF nhằm tránh lệch ranh giới khung.
-  \item \textbf{\texttt{mii\_mac\_tx}:} Hoạt động ở miền 25\,MHz và đóng gói \texttt{eth\_mii\_tx\_en} cùng \texttt{eth\_mii\_txd[3:0]} vào 5 khối \texttt{OLOGIC} IOB. Khối chỉ khởi phát từ \texttt{TX\_IDLE} khi bộ đếm khung mã Gray thỏa \texttt{wr\_gray\_s2 != frame\_rd\_gray}, đọc trước byte tiếp theo ngay trong \texttt{TX\_DATA\_HI} để che độ trễ đọc 1 chu kỳ của BRAM, tự đệm \texttt{0x00} cho khung dưới 60\,byte, phát 4\,byte FCS \texttt{\textasciitilde crc\_reg} và giữ đủ 24 chu kỳ \texttt{TX\_IFG}.
+  \item \textbf{\texttt{mii\_mac\_tx}:} Hoạt động ở miền 25\,MHz và đóng gói các thanh ghi \texttt{eth\_mii\_tx\_en}, \texttt{eth\_mii\_txd[3:0]} vào 5 khối \texttt{OLOGIC} IOB. Khối chỉ khởi phát từ \texttt{TX\_IDLE} khi bộ đếm khung mã Gray thỏa \texttt{wr\_gray\_s2 != frame\_rd\_gray}, đọc trước byte tiếp theo ngay trong \texttt{TX\_DATA\_HI} để che độ trễ đọc 1 chu kỳ của BRAM, tự đệm \texttt{0x00} cho khung dưới 60\,byte, phát 4\,byte FCS \texttt{\textasciitilde crc\_reg} và giữ đủ 24 chu kỳ \texttt{TX\_IFG}.
+  \item \textbf{\texttt{async\_fifo} (\texttt{u\_rx\_fifo}, \texttt{u\_tx\_fifo}):} Nối giữa hai khối MII 25\,MHz với lõi xử lý 100\,MHz bằng hai bộ nhớ BRAM hai cổng độc lập ($2048\times 10$\,bit cho RX và $2048\times 9$\,bit cho TX), đồng bộ con trỏ đọc/ghi 12\,bit mã Gray qua hai tầng flip-flop \texttt{ASYNC\_REG} để truyền trọn khung Ethernet an toàn giữa ba miền xung nhịp.
 \end{itemize}
 
 \subsection{Phân tích, đóng gói giao thức và kỹ thuật tối ưu Timing \texorpdfstring{100\,MHz}{100 MHz}}
@@ -273,19 +281,20 @@ Hình~\ref{fig:proto_fsm} minh họa máy trạng thái 7 trạng thái của \t
 \ElsIf{$\texttt{version} \ne \texttt{0x01}$} \Return \texttt{ERR\_BAD\_VER} (\texttt{0x03})
 \ElsIf{$\text{CRC16}(\texttt{rx\_buf[0..13]}) \ne \texttt{rx\_buf[14..15]}$} \Return \texttt{ERR\_BAD\_CRC} (\texttt{0x04})
 \ElsIf{$\texttt{cmd} \notin \{\texttt{0x01}..\texttt{0x07}\}$} \Return \texttt{ERR\_BAD\_CMD} (\texttt{0x05})
-\ElsIf{$\texttt{dir} > 2$ \textbf{hoặc} $\texttt{duty} > 100$ \textbf{hoặc} $(\texttt{wdt\_ms} \ne 0 \land \texttt{wdt\_ms} \notin [50, 10000])$}
-  \State \Return \texttt{ERR\_BAD\_PARAM} (\texttt{0x06})
+\ElsIf{$\texttt{dir} > 2$ \textbf{hoặc} $\texttt{duty} > 100$ \textbf{hoặc} $(\texttt{wdt\_ms} \ne 0 \land \texttt{wdt\_ms} \notin [50, 10.000])$}
+  \State \Return gói ACK 20\,byte mang mã lỗi \texttt{ERR\_BAD\_PARAM} (\texttt{0x06})
 \ElsIf{$\texttt{has\_last\_seq} \land (\texttt{seq} == \texttt{last\_seq}) \land (\texttt{flags[1]} == 0)$}
-  \State \Return \texttt{ERR\_DUP\_SEQ} (\texttt{0x07})
+  \State \Return gói ACK 20\,byte mang mã lỗi \texttt{ERR\_DUP\_SEQ} (\texttt{0x07})
 \Else
   \If{$\texttt{flags[1]} == 0$} cập nhật $\texttt{last\_seq} \leftarrow \texttt{seq}$, $\texttt{has\_last\_seq} \leftarrow 1$ \EndIf
   \If{$(\texttt{cmd} == \texttt{CMD\_SET\_MOTOR}) \land \texttt{stat\_wdt\_fault}$}
-    \State \Return \texttt{ERR\_WDT\_FAULT} (\texttt{0x08})
+    \State \Return gói ACK 20\,byte mang mã lỗi \texttt{ERR\_WDT\_FAULT} (\texttt{0x08})
   \Else
     \State Phát xung \texttt{cmd\_apply\_en}, chờ 3 chu kỳ cập nhật trạng thái thực
     \State Đóng gói \texttt{ack\_buf[0..17]} với \texttt{ACK\_OK} (\texttt{0x00}), tính CRC-16 trong 18 chu kỳ và phát ACK
   \EndIf
 \EndIf
+\Statex \textit{(Lưu ý: Mọi nhánh trả mã lỗi \texttt{0x01..0x08} đều chuyển qua \texttt{P\_BUILD\_ACK} và \texttt{P\_CALC\_CRC} để phát khung ACK 20\,byte phản hồi về PC.)}
 \end{algorithmic}
 \end{algorithm}
 
@@ -363,61 +372,76 @@ Hình~\ref{fig:flow_network} trình bày lưu đồ chi tiết luồng xử lý 
 
 \subsection{Lõi điều khiển PWM và tầng bảo vệ an toàn}
 
+Hệ thống bảo vệ động cơ theo kiến trúc hai lớp phối hợp: lớp giám sát ứng dụng (\texttt{motor\_safety\_wrapper}) đảm nhiệm dừng khẩn cục bộ \texttt{BTN0}, cấu hình Watchdog và khoảng nghỉ bảo vệ 150\,ms khi đảo chiều trực tiếp; lớp chấp hành (\texttt{motor\_ctrl\_core}) đảm nhiệm chốt lỗi Watchdog, chèn thời gian chết cầu H 2,0\,$\mu$s và điều chế PWM 20\,kHz.
+
 \begin{itemize}
-  \item \textbf{\texttt{motor\_safety\_wrapper}:} Đồng bộ nút dừng khẩn \texttt{btn0\_estop} qua 2 flip-flop \texttt{btn\_s1, btn\_s2} và chống dội 20\,ms. Khi \texttt{btn\_stable = 1}, khối ép \texttt{cur\_dir = 0, cur\_duty = 0} ở mức ưu tiên cao nhất và phát xung \texttt{ev\_btn\_estop}. Phép nhân \texttt{cfg\_wdt\_ms * WDT\_CYCLES\_PER\_MS} dùng 1 khối \texttt{DSP48E1} kết hợp 2 tầng thanh ghi ống dẫn \texttt{wdt\_mul\_p1} và \texttt{wdt\_timeout\_cyc}, đồng thời kéo dài xung \texttt{core\_wdt\_kick} qua 3 chu kỳ \texttt{d0|d1|d2} để Watchdog luôn nạp đúng giá trị timeout mới ngay sau lệnh \texttt{CMD\_SET\_WDT}. Khi có yêu cầu đảo chiều trực tiếp với \texttt{is\_reversal = 1}, khối ngắt động cơ, bật \texttt{stat\_reversing = 1} và đếm nghỉ 150\,ms; các lệnh \texttt{CMD\_SET\_MOTOR} cùng chiều mới gửi xen giữa lúc đang nghỉ chỉ cập nhật \texttt{pending\_duty} mà không rút ngắn khoảng nghỉ an toàn.
-  \item \textbf{\texttt{motor\_ctrl\_core}:} Thực thi bộ đếm Watchdog vốn mặc định tắt lúc khởi động qua \texttt{cfg\_wdt\_en = 0} cho đến khi PC kích hoạt, FSM cầu H 4 trạng thái bắt buộc đi qua \texttt{ST\_DEADTIME} 2,0\,$\mu$s như Hình~\ref{fig:hbridge_fsm} cùng bộ tạo PWM 20\,kHz có thanh ghi đệm cuối chu kỳ.
+  \item \textbf{\texttt{motor\_safety\_wrapper}:} Đồng bộ nút dừng khẩn \texttt{btn0\_estop} qua 2 flip-flop \texttt{btn\_s1, btn\_s2} và chống dội 20\,ms. Khi \texttt{btn\_stable = 1}, khối ép \texttt{cur\_dir = 0, cur\_duty = 0, stat\_reversing = 0} ở mức ưu tiên cao nhất và phát xung \texttt{ev\_btn\_estop} tại cạnh lên. Phép nhân \texttt{cfg\_wdt\_ms * WDT\_CYCLES\_PER\_MS} dùng 1 khối \texttt{DSP48E1} kết hợp 2 tầng thanh ghi ống dẫn \texttt{wdt\_mul\_p1} và \texttt{wdt\_timeout\_cyc}, đồng thời kéo dài xung \texttt{core\_wdt\_kick} qua 3 chu kỳ \texttt{d0|d1|d2} để Watchdog luôn nạp đúng giá trị timeout mới ngay sau lệnh \texttt{CMD\_SET\_WDT}. Khi có yêu cầu đảo chiều trực tiếp với \texttt{is\_reversal = 1}, khối ngắt động cơ, bật \texttt{stat\_reversing = 1} và đếm nghỉ 150\,ms; các lệnh \texttt{CMD\_SET\_MOTOR} cùng chiều mới gửi xen giữa lúc đang nghỉ chỉ cập nhật \texttt{pending\_duty} mà không rút ngắn khoảng nghỉ an toàn.
+  \item \textbf{\texttt{motor\_ctrl\_core}:} Thực thi bộ đếm Watchdog vốn mặc định tắt lúc khởi động qua \texttt{cfg\_wdt\_en = 0} cho đến khi PC kích hoạt, FSM cầu H 4 trạng thái bắt buộc đi qua \texttt{ST\_DEADTIME} với bộ đếm lùi \texttt{dt\_cnt} từ \texttt{DEADTIME\_CYC = 200} về 1 (tương ứng 2,0\,$\mu$s) như Hình~\ref{fig:hbridge_fsm} cùng bộ tạo PWM 20\,kHz có thanh ghi đệm cuối chu kỳ. Đồng thời, khối ánh xạ trực tiếp 4 tín hiệu trạng thái ra 4 đèn LED đơn màu xanh lá trên board Arty A7-35T theo quy ước \texttt{board\_leds[3:0] = \{wdt\_fault\_reg, in2, in1, stat\_motor\_active\}}, tương ứng \texttt{LD7 = wdt\_fault}, \texttt{LD6 = in2 (REV)}, \texttt{LD5 = in1 (FWD)} và \texttt{LD4 = active}.
 \end{itemize}
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   font=\footnotesize, >=Stealth,
-  st/.style={draw=black, rounded corners=3pt, align=center, minimum width=2.6cm, minimum height=0.8cm, fill=black!4, thick}
+  st/.style={draw=black, rounded corners=3pt, align=center, minimum width=2.7cm, minimum height=0.82cm, fill=black!4, thick}
 ]
 \node[st] (stop) at (0,0) {\textbf{ST\_STOP}\\in1=0, in2=0};
-\node[st] (fwd)  at (-4.6,0) {\textbf{ST\_FWD}\\in1=1, in2=0};
-\node[st] (rev)  at (4.6,0) {\textbf{ST\_REV}\\in1=0, in2=1};
-\node[st] (dt)   at (0,-2.2) {\textbf{ST\_DEADTIME}\\in1=0, in2=0 (2,0 $\mu$s)};
+\node[st] (fwd)  at (-5.2,0) {\textbf{ST\_FWD}\\in1=1, in2=0};
+\node[st] (rev)  at (5.2,0) {\textbf{ST\_REV}\\in1=0, in2=1};
+\node[st] (dt)   at (0,-2.65) {\textbf{ST\_DEADTIME}\\in1=0, in2=0 (2,0\,$\mu$s)};
 
-\draw[->, thick] (stop.170) -- node[above,font=\scriptsize]{dir=FWD} (fwd.10);
-\draw[->, thick] (stop.10)  -- node[above,font=\scriptsize]{dir=REV} (rev.170);
+\draw[->, thick] (0,1.05) -- node[right=2pt,font=\scriptsize]{\texttt{reset\_n = 0}} (stop.north);
+\draw[->, thick] (stop.170) -- node[above,font=\scriptsize]{dir=FWD, duty$\neq$0} (fwd.10);
+\draw[->, thick] (stop.10)  -- node[above,font=\scriptsize]{dir=REV, duty$\neq$0} (rev.170);
 \draw[->, thick] (fwd.south) |- node[pos=0.28,left,font=\scriptsize]{đổi hướng / dừng / WDT} (dt.west);
 \draw[->, thick] (rev.south) |- node[pos=0.28,right,font=\scriptsize]{đổi hướng / dừng / WDT} (dt.east);
-\draw[->, thick] (dt.north) -- node[fill=white,inner sep=1.5pt,font=\scriptsize]{dt\_cnt=1, STOP} (stop.south);
-\draw[->, thick] (dt.158) to[bend left=18] node[pos=0.58,above right,font=\scriptsize]{FWD} (fwd.315);
-\draw[->, thick] (dt.22)  to[bend right=18] node[pos=0.58,above left,font=\scriptsize]{REV} (rev.225);
-\end{tikzpicture}
+\draw[->, thick] (dt.north) -- node[fill=white,inner sep=1.5pt,font=\scriptsize]{\texttt{dt\_cnt=1}, STOP/WDT} (stop.south);
+\draw[->, thick] (dt.162) to[bend left=20] node[pos=0.48,below left=1pt,font=\scriptsize]{\texttt{dt\_cnt=1}, FWD} (fwd.315);
+\draw[->, thick] (dt.18)  to[bend right=20] node[pos=0.48,below right=1pt,font=\scriptsize]{\texttt{dt\_cnt=1}, REV} (rev.225);
+\end{tikzpicture}%
+}
 \caption{Máy trạng thái cầu H với dead-time bắt buộc trong \texttt{motor\_ctrl\_core}}
 \label{fig:hbridge_fsm}
 \end{figure}
 
-Thuật toán~\ref{alg:safety} tóm tắt thứ tự ưu tiên bảo vệ theo từng chu kỳ 100\,MHz trong \texttt{motor\_safety\_wrapper} và \texttt{motor\_ctrl\_core}.
+Thuật toán~\ref{alg:safety} tóm tắt chính xác thứ tự ưu tiên bảo vệ theo từng chu kỳ 100\,MHz trong \texttt{motor\_safety\_wrapper} và \texttt{motor\_ctrl\_core}.
 
 \begin{algorithm}[H]
 \caption{Giám sát an toàn nút \texttt{BTN0}, Watchdog và nghỉ bảo vệ đảo chiều 150\,ms}
 \label{alg:safety}
 \small
 \begin{algorithmic}[1]
-\Require Lệnh (\texttt{cmd}, \texttt{dir}, \texttt{duty}), nút chống dội \texttt{btn\_stable}, bộ đếm \texttt{rev\_cnt}
-\Ensure Ngõ ra điều khiển \texttt{cur\_dir}, \texttt{cur\_duty} và các cờ sự kiện UART
+\Require Lệnh (\texttt{cmd}, \texttt{dir}, \texttt{duty}), nút \texttt{btn\_stable}, cờ \texttt{stat\_wdt\_fault}, bộ đếm \texttt{rev\_cnt}
+\Ensure Ngõ ra điều khiển \texttt{cur\_dir}, \texttt{cur\_duty}, cờ \texttt{stat\_reversing} và các cờ sự kiện UART
+\If{$\texttt{stat\_wdt\_fault} == 1$ \textbf{và} $\neg\texttt{prev\_wdt\_fault}$} \Comment{Phát hiện cạnh lên Watchdog quá hạn}
+  \State $\texttt{cur\_dir} \leftarrow 0$; $\texttt{cur\_duty} \leftarrow 0$; $\texttt{stat\_reversing} \leftarrow 0$; phát \texttt{ev\_wdt\_trip}
+\EndIf
 \If{$\texttt{btn\_stable} == 1$} \Comment{Ưu tiên cao nhất: dừng khẩn cục bộ}
-  \State $\texttt{cur\_dir} \leftarrow 0$; $\texttt{cur\_duty} \leftarrow 0$; $\texttt{stat\_reversing} \leftarrow 0$; phát \texttt{ev\_btn\_estop}
-\ElsIf{\texttt{cmd\_apply\_en} kích hoạt}
-  \If{$\texttt{cmd} \in \{\texttt{CMD\_STOP}, \texttt{CMD\_CLEAR\_FAULT}\}$}
-    \State $\texttt{cur\_dir} \leftarrow 0$; $\texttt{cur\_duty} \leftarrow 0$; $\texttt{stat\_reversing} \leftarrow 0$; xóa lỗi nếu \texttt{CLEAR\_FAULT}
-  \ElsIf{$\texttt{cmd} == \texttt{CMD\_SET\_MOTOR}$ \textbf{và} $\neg\texttt{stat\_wdt\_fault}$}
-    \If{đang chạy thuận/nghịch và yêu cầu đảo sang chiều ngược lại}
-      \State $\texttt{cur\_dir} \leftarrow 0$; $\texttt{cur\_duty} \leftarrow 0$; $\texttt{stat\_reversing} \leftarrow 1$
-      \State $\texttt{pending\_dir} \leftarrow \texttt{dir}$; $\texttt{pending\_duty} \leftarrow \texttt{duty}$; $\texttt{rev\_cnt} \leftarrow 15.000.000$
-    \ElsIf{$\texttt{stat\_reversing} == 1$ \textbf{và} $\texttt{dir} == \texttt{pending\_dir}$}
-      \State Chỉ cập nhật $\texttt{pending\_duty} \leftarrow \texttt{duty}$ (giữ nguyên khoảng nghỉ an toàn)
-    \Else
-      \State Áp dụng trực tiếp $\texttt{cur\_dir} \leftarrow \texttt{dir}$, $\texttt{cur\_duty} \leftarrow \texttt{duty}$
+  \State $\texttt{cur\_dir} \leftarrow 0$; $\texttt{cur\_duty} \leftarrow 0$; $\texttt{stat\_reversing} \leftarrow 0$; phát \texttt{ev\_btn\_estop} tại cạnh lên
+  \State Nếu có \texttt{cmd\_apply\_en} với \texttt{CMD\_HEARTBEAT} hoặc \texttt{CMD\_CLEAR\_FAULT} thì làm mới WDT / xóa lỗi
+\Else
+  \If{\texttt{cmd\_apply\_en} kích hoạt}
+    \If{$\texttt{cmd} \in \{\texttt{CMD\_STOP}, \texttt{CMD\_CLEAR\_FAULT}\}$}
+      \State $\texttt{cur\_dir} \leftarrow 0$; $\texttt{cur\_duty} \leftarrow 0$; $\texttt{stat\_reversing} \leftarrow 0$; xóa lỗi và phát \texttt{ev\_wdt\_clr} nếu \texttt{CLEAR\_FAULT}
+    \ElsIf{$\texttt{cmd} == \texttt{CMD\_SET\_MOTOR}$ \textbf{và} $\neg\texttt{stat\_wdt\_fault}$}
+      \If{$\texttt{dir} == 0$ \textbf{hoặc} $\texttt{duty} == 0$}
+        \State $\texttt{cur\_dir} \leftarrow 0$; $\texttt{cur\_duty} \leftarrow 0$; $\texttt{stat\_reversing} \leftarrow 0$
+      \ElsIf{$\texttt{stat\_reversing} == 1$ \textbf{và} $\texttt{dir} == \texttt{pending\_dir}$}
+        \State Chỉ cập nhật $\texttt{pending\_duty} \leftarrow \texttt{duty}$ (giữ nguyên khoảng nghỉ an toàn)
+      \ElsIf{$\texttt{is\_reversal} == 1$ \textbf{hoặc} $(\texttt{stat\_reversing} == 1 \land \texttt{dir} \ne \texttt{pending\_dir})$}
+        \State $\texttt{cur\_dir} \leftarrow 0$; $\texttt{cur\_duty} \leftarrow 0$; $\texttt{stat\_reversing} \leftarrow 1$
+        \State $\texttt{pending\_dir} \leftarrow \texttt{dir}$; $\texttt{pending\_duty} \leftarrow \texttt{duty}$; $\texttt{rev\_cnt} \leftarrow 15.000.000$
+      \Else
+        \State $\texttt{stat\_reversing} \leftarrow 0$; áp dụng trực tiếp $\texttt{cur\_dir} \leftarrow \texttt{dir}$, $\texttt{cur\_duty} \leftarrow \texttt{duty}$
+      \EndIf
     \EndIf
   \EndIf
-\EndIf
-\If{$\texttt{stat\_reversing} == 1$ \textbf{và} $\texttt{rev\_cnt}$ đếm về 0}
-  \State $\texttt{stat\_reversing} \leftarrow 0$; $\texttt{cur\_dir} \leftarrow \texttt{pending\_dir}$; $\texttt{cur\_duty} \leftarrow \texttt{pending\_duty}$
+  \If{$\texttt{stat\_reversing} == 1$ \textbf{và} $\neg\texttt{stat\_wdt\_fault}$ \textbf{và} không có lệnh \texttt{STOP}/\texttt{CLEAR}/\texttt{SET\_MOTOR} cùng chu kỳ}
+    \If{$\texttt{rev\_cnt} > 1$} $\texttt{rev\_cnt} \leftarrow \texttt{rev\_cnt} - 1$
+    \Else\ $\texttt{rev\_cnt} \leftarrow 0$; $\texttt{stat\_reversing} \leftarrow 0$; $\texttt{cur\_dir} \leftarrow \texttt{pending\_dir}$; $\texttt{cur\_duty} \leftarrow \texttt{pending\_duty}$
+    \EndIf
+  \EndIf
 \EndIf
 \end{algorithmic}
 \end{algorithm}
@@ -513,6 +537,8 @@ Bảng~\ref{tab:latency} phân rã chính xác từng thành phần độ trễ 
 
 \begin{table}[H]
 \centering
+\caption{Ngân sách độ trễ chuỗi xử lý gói tin (chu trình CMD 16\,B $\rightarrow$ ACK 20\,B)}
+\label{tab:latency}
 \small
 \begin{tabularx}{\textwidth}{@{}lX@{}}
 \toprule
@@ -524,12 +550,10 @@ Giải mã sau EOF (\texttt{eth\_rx\_parser}) & Chạy song song lúc thu; trễ
 Đóng gói \texttt{eth\_tx\_builder} $\rightarrow$ \texttt{u\_tx\_fifo} & 62\,B khung + 1\,B EOF + 1 chu kỳ commit Gray = 64 chu kỳ (0,64\,$\mu$s) \\
 Phát khung ACK 20\,B trên MII TX & 74\,B trên dây (8\,B Pre/SFD + 62\,B khung + 4\,B FCS) $\times$ 80\,ns = 5,92\,$\mu$s \\
 \midrule
-\textbf{Tổng độ trễ phần cứng + dây MII} & \textbf{$\approx$ 12,6\,$\mu$s (0,013\,ms) -- xác định tuyệt đối} \\
+\textbf{Tổng độ trễ phần cứng + dây MII} & \textbf{$\approx$ 12,6\,$\mu$s (0,013\,ms) -- xác định có biên} (chưa kể trễ đồng bộ 2-FF CDC $\approx 0{,}1\,\mu$s và trễ nội bộ chip PHY DP83848J $\approx 0{,}2\text{--}0{,}3\,\mu$s) \\
 RTT đo thực tế tại PC (\texttt{hw\_verify.py}) & min = 0,110\,ms; avg = 0,127\,ms; p95 = 0,158\,ms; p99 = 0,230\,ms; max = 0,243\,ms \\
 \bottomrule
 \end{tabularx}
-\caption{Ngân sách độ trễ chuỗi xử lý gói tin (chu trình CMD 16\,B $\rightarrow$ ACK 20\,B)}
-\label{tab:latency}
 \end{table}
 
-Về chiến lược Reset, tín hiệu \texttt{ext\_rst\_n \& mmcm\_locked} được đồng bộ nhả qua 2 flip-flop thành \texttt{sys\_rst\_n} trong miền 100\,MHz, sau đó tiếp tục đi qua hai bộ đồng bộ nhả độc lập gồm \texttt{rx\_rst\_n\_out} trong \texttt{mii\_mac\_rx} và \texttt{tx\_rst\_n\_out} trong \texttt{mii\_mac\_tx} trước khi cấp cho các con trỏ của hai FIFO bất đồng bộ, ngăn lỗi \textit{reset recovery/removal} ở từng miền xung nhịp.
+Về chiến lược Reset, tín hiệu \texttt{reset\_n \& mmcm\_locked} được đồng bộ nhả qua 2 flip-flop thành \texttt{sys\_rst\_n} trong miền 100\,MHz, sau đó tiếp tục đi qua hai bộ đồng bộ nhả độc lập gồm \texttt{rx\_rst\_n\_out} trong \texttt{mii\_mac\_rx} và \texttt{tx\_rst\_n\_out} trong \texttt{mii\_mac\_tx} trước khi cấp cho các con trỏ của hai FIFO bất đồng bộ, ngăn lỗi \textit{reset recovery/removal} ở từng miền xung nhịp.

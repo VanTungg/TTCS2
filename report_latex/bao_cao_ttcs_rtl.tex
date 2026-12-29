@@ -87,7 +87,7 @@
 \renewcommand*\l@section[2]{%
   \ifnum \c@tocdepth >\z@
     \addpenalty\@secpenalty
-    \addvspace{0.22em \@plus\p@}%
+    \addvspace{0.12em \@plus\p@}%
     \setlength\@tempdima{2.2em}%
     \begingroup
       \parindent \z@ \rightskip \@pnumwidth
@@ -111,9 +111,11 @@
 % --- Bang, chu thich va ngat dong cho ten tin hieu RTL ---
 \renewcommand{\arraystretch}{1.18}
 \captionsetup{font=small,labelfont=bf}
+\captionsetup[table]{position=top,skip=4pt}
+\captionsetup[figure]{position=bottom,skip=4pt}
 \urlstyle{tt}
 \let\OldUnderscore\_
-\renewcommand{\_}{\OldUnderscore\allowbreak}
+\renewcommand{\_}{\OldUnderscore}
 \pdfstringdefDisableCommands{\def\_{\textunderscore }}
 \newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\Centering\arraybackslash}p{#1}}
@@ -148,13 +150,26 @@
   xleftmargin=2pt,
   xrightmargin=2pt
 }
+\lstdefinestyle{xdcbox}{
+  basicstyle=\ttfamily\fontsize{6.3}{7.1}\selectfont,
+  backgroundcolor=\color{white},
+  frame=single,
+  rulecolor=\color{black!60},
+  breaklines=true,
+  showstringspaces=false,
+  numbers=none,
+  aboveskip=3pt,
+  belowskip=2pt,
+  xleftmargin=2pt,
+  xrightmargin=2pt
+}
 \lstset{style=verilogstyle}
 
 % --- Dau trang / chan trang (khop mau Khoa Dien tu - Vi mach / Bo mon DTMT) ---
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small Báo cáo Thực tập cơ sở 2}
-\fancyhead[R]{\small Học viện Kỹ thuật Mật mã\\Thực tập cơ sở 2}
+\fancyhead[R]{\small Học viện Kỹ thuật Mật mã\\Khoa Điện tử -- Vi mạch}
 \fancyfoot[L]{\small Trịnh Văn Tùng -- DT070249}
 \fancyfoot[R]{\small Trang \thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -165,7 +180,7 @@
   unicode=true,
   colorlinks=false,
   hidelinks,
-  pdftitle={Báo cáo Thực tập cơ sở 2 - Điều khiển động cơ DC qua UDP/Ethernet trên FPGA Arty A7-35T},
+  pdftitle={Báo cáo Thực tập cơ sở 2 - Điều khiển động cơ DC qua Ethernet/UDP trên FPGA Arty A7-35T},
   pdfauthor={Trịnh Văn Tùng}
 }
 

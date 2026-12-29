@@ -1,13 +1,15 @@
 % =============================================================================
 % PHỤ LỤC A: ĐẶC TẢ GIAO THỨC NHỊ PHÂN UDP CỔNG 5005
 % =============================================================================
-\newpage
+\clearpage
 \section{Đặc tả giao thức nhị phân UDP cổng 5005}
 
 \noindent Khung lệnh PC $\rightarrow$ FPGA (16\,byte, Big-Endian):
 
 \begin{table}[H]
 \centering
+\caption{Cấu trúc gói lệnh điều khiển 16\,byte (cổng 5005)}
+\label{tab:proto_cmd}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}llX@{}}
 \toprule
@@ -25,14 +27,14 @@
 14..15 & \texttt{crc16} (2\,B) & CRC-16/CCITT-FALSE tính trên byte 0..13 (đa thức \texttt{0x1021}, khởi tạo \texttt{0xFFFF}) \\
 \bottomrule
 \end{tabularx}
-\caption{Cấu trúc gói lệnh điều khiển 16\,byte (cổng 5005)}
-\label{tab:proto_cmd}
 \end{table}
 
 \noindent Khung phản hồi ACK FPGA $\rightarrow$ PC (20\,byte, Big-Endian):
 
 \begin{table}[H]
 \centering
+\caption{Cấu trúc gói phản hồi ACK 20\,byte (cổng 5005)}
+\label{tab:proto_ack}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}llX@{}}
 \toprule
@@ -50,24 +52,23 @@
 18..19 & \texttt{crc16} (2\,B) & CRC-16/CCITT-FALSE tính trên byte 0..17 \\
 \bottomrule
 \end{tabularx}
-\caption{Cấu trúc gói phản hồi ACK 20\,byte (cổng 5005)}
-\label{tab:proto_ack}
 \end{table}
 
 % =============================================================================
 % PHỤ LỤC B: LỆNH MÔ PHỎNG, TỔNG HỢP VÀ CHẠY THỰC NGHIỆM
 % =============================================================================
-\newpage
+\clearpage
 \section{Lệnh mô phỏng, tổng hợp và chạy thực nghiệm}
+\label{app:cmds}
 
-\noindent Thực thi từ thư mục gốc \texttt{TTCS\_RTL} trong Windows PowerShell theo 4 bước:
+\noindent Thực thi từ thư mục gốc \texttt{TTCS\_RTL} trong Windows PowerShell theo 4 bước (lưu ý: trong ảnh chụp kiểm chứng Hình~\ref{fig:hw_verify_ws}a, kịch bản \texttt{hw\_verify.py} được gọi từ bản sao đồng nhất nằm tại thư mục song song \nolinkurl{../TTCS/pc_client/}):
 
 \begin{enumerate}
   \item \textbf{Tạo project Vivado, tổng hợp, Implementation, sinh bitstream và xuất 5 báo cáo:}
 \begin{lstlisting}[style=cmdbox]
 vivado -mode batch -source .\scripts\build_rtl_project.tcl
 \end{lstlisting}
-  \item \textbf{Chạy mô phỏng XSim toàn hệ thống (56 phép kiểm tra tự động):}
+  \item \textbf{Chạy mô phỏng XSim toàn hệ thống (56 bước kiểm tra tự động):}
 \begin{lstlisting}[style=cmdbox]
 xvlog -d SIM_FAST_CLK=1 .\rtl\*.v .\sim\tb_rtl_full_system.v
 xelab tb_rtl_full_system -s tb_rtl_sim
@@ -96,10 +97,10 @@ python .\pc_client\motor_client_gui.py
 % =============================================================================
 % PHỤ LỤC C: TỆP RÀNG BUỘC CHÂN VẬT LÝ VÀ ĐỊNH THỜI XDC
 % =============================================================================
-\newpage
+\clearpage
 \section{Tệp ràng buộc chân vật lý và định thời XDC}
 
 Toàn bộ mã nguồn của 17 module Verilog trong thư mục \nolinkurl{rtl/}, testbench mô phỏng trong \nolinkurl{sim/} và phần mềm điều khiển phía PC trong \nolinkurl{pc_client/} được lưu trữ công khai tại kho GitHub \url{https://github.com/VanTungg/TTCS2}. Phụ lục này trình bày nguyên văn tệp ràng buộc chân vật lý, ba miền xung nhịp và giao tiếp MII trên board Digilent Arty A7-35T.
 
 \subsection*{arty\_a7\_35t\_rtl.xdc -- Ràng buộc 31 chân vật lý, 3 miền xung nhịp và IOB/MII}
-\lstinputlisting[style=cmdbox]{code_clean/arty_a7_35t_rtl.xdc}
+\lstinputlisting[style=xdcbox]{code_clean/arty_a7_35t_rtl.xdc}

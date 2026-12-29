@@ -11,7 +11,7 @@
 
     \vfill
     \begin{center}
-      \includegraphics[width=5cm]{logo_hvktmm}
+      \includegraphics[width=5cm]{logo_hvktmm_clean.png}
     \end{center}
     \vspace*{0.5cm}
 
@@ -20,7 +20,7 @@
 
     {\bfseries\fontsize{20}{24}\selectfont BÁO CÁO THỰC TẬP CƠ SỞ 2\par}
     \vspace{0.4cm}
-    {\bfseries\fontsize{12}{16}\selectfont Đề tài: Nghiên cứu, thiết kế hệ thống điều khiển động cơ DC qua giao thức mạng UDP/Ethernet trên FPGA Arty A7-35T\par}
+    {\bfseries\fontsize{12}{16}\selectfont Đề tài: Nghiên cứu, thiết kế hệ thống điều khiển động cơ DC qua giao thức mạng Ethernet/UDP trên FPGA Arty A7-35T\par}
     \vspace{0.6cm}
 
     \noindent\rule{\textwidth}{1.2pt}
@@ -81,7 +81,7 @@ Do giới hạn về thời gian và kinh nghiệm thực tế, báo cáo khó t
 % ==================== MUC LUC ====================
 \newpage
 \renewcommand{\contentsname}{\hfill\bfseries\Large MỤC LỤC\hfill}
-{\setlength{\parskip}{0pt}\setstretch{1.03}\tableofcontents}
+{\setlength{\parskip}{0pt}\setstretch{0.96}\tableofcontents}
 
 % ==================== DANH MUC HINH ANH ====================
 \newpage
@@ -105,27 +105,35 @@ Do giới hạn về thời gian và kinh nghiệm thực tế, báo cáo khó t
   {\bfseries\Large DANH MỤC TỪ VIẾT TẮT\par}
 \end{center}
 \vspace{0.2cm}
-{\footnotesize\setstretch{1.05}
+{\scriptsize\setstretch{1.04}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X l>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Từ viết tắt} & \textbf{Nghĩa đầy đủ} & \textbf{Từ viết tắt} & \textbf{Nghĩa đầy đủ} \\
 \midrule
-ACK & Acknowledgment (Gói xác nhận) & LUT & Look-Up Table (Bảng tra logic) \\
+ACK & Acknowledgment (Gói xác nhận) & LUTRAM & Look-Up Table RAM (RAM phân tán) \\
 ARP & Address Resolution Protocol & MAC & Media Access Control \\
 BMSR & Basic Mode Status Register & MDC/MDIO & Management Data Clock / Input-Output \\
 BRAM & Block Random Access Memory & MII & Media Independent Interface \\
 CDC & Clock Domain Crossing (Chuyển miền xung) & MMCM & Mixed-Mode Clock Manager \\
-CRC & Cyclic Redundancy Check & ODDR & Output Double Data Rate \\
-DRC & Design Rule Check (Kiểm tra quy tắc thiết kế) & PHY & Physical Layer Transceiver \\
+CRC & Cyclic Redundancy Check & MSB & Most Significant Bit (Bit có trọng số cao nhất) \\
+DC & Direct Current (Điện một chiều) & ODDR & Output Double Data Rate \\
+DHCP & Dynamic Host Configuration Protocol & PHY & Physical Layer Transceiver \\
+DRC & Design Rule Check (Kiểm tra quy tắc thiết kế) & PID & Proportional--Integral--Derivative \\
 DSP & Digital Signal Processing (Khối \texttt{DSP48E1}) & PWM & Pulse-Width Modulation (Điều chế độ rộng xung) \\
+EOF & End of Frame (Dấu kết thúc khung) & ROM & Read-Only Memory (Bộ nhớ chỉ đọc) \\
 FCS & Frame Check Sequence (Chuỗi kiểm tra khung) & RTL & Register-Transfer Level \\
-FIFO & First-In First-Out & RTT & Round-Trip Time (Thời gian khứ hồi) \\
-FPGA & Field-Programmable Gate Array & SFD & Start of Frame Delimiter \\
-FSM & Finite-State Machine (Máy trạng thái hữu hạn) & UART & Universal Asynchronous Receiver-Transmitter \\
-GUI & Graphical User Interface & UDP & User Datagram Protocol \\
-ICMP & Internet Control Message Protocol & WDT & Watchdog Timer \\
-IFG & Interframe Gap (Khoảng nghỉ liên khung) & WHS / WNS & Worst Hold / Setup Slack \\
-IOB & Input/Output Block & WPWS / XDC & Worst Pulse Width Slack / Xilinx Design Constraints \\
+FF & Flip-Flop (Phần tử thanh ghi đồng bộ) & RTT & Round-Trip Time (Thời gian khứ hồi) \\
+FIFO & First-In First-Out & SFD & Start of Frame Delimiter \\
+FPGA & Field-Programmable Gate Array & TCP & Transmission Control Protocol \\
+FSM & Finite-State Machine (Máy trạng thái hữu hạn) & TTL & Time To Live (Thời gian sống gói IP) \\
+GUI & Graphical User Interface & UART & Universal Asynchronous Receiver-Transmitter \\
+ICMP & Internet Control Message Protocol & UDP & User Datagram Protocol \\
+IFG & Interframe Gap (Khoảng nghỉ liên khung) & VCO & Voltage-Controlled Oscillator \\
+IOB & Input/Output Block & WDT & Watchdog Timer \\
+IPv4 & Internet Protocol version 4 & WHS & Worst Hold Slack \\
+JTAG & Joint Test Action Group (Giao tiếp nạp mạch) & WNS & Worst Negative Slack \\
+LSB & Least Significant Bit (Bit có trọng số thấp nhất) & WPWS & Worst Pulse Width Slack \\
+LUT & Look-Up Table (Bảng tra logic) & XDC & Xilinx Design Constraints \\
 \bottomrule
 \end{tabularx}}
 \newpage

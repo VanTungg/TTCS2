@@ -1,28 +1,30 @@
 % =============================================================================
 % PHẦN 5: ĐÁNH GIÁ VÀ KẾT LUẬN
 % =============================================================================
+\clearpage
 \section{Đánh giá và kết luận}
 
 \subsection{Đối chiếu với mục tiêu}
 
-Bảng~\ref{tab:eval} tổng hợp mức độ hoàn thành các mục tiêu thiết kế ban đầu kèm bằng chứng xác minh tương ứng trong mô phỏng và thực nghiệm.
+Bảng~\ref{tab:eval} đối chiếu trực tiếp từng hạng mục trong 6 mục tiêu thiết kế \texttt{a..f} đã đặt ra ban đầu với bằng chứng xác minh tương ứng trong mô phỏng, tổng hợp và thực nghiệm.
 
 \begin{table}[H]
 \centering
+\caption{Đối chiếu mức độ hoàn thành so với 6 mục tiêu ban đầu}
+\label{tab:eval}
 \scriptsize
-\begin{tabularx}{\textwidth}{@{}lXc@{}}
+\begin{tabularx}{\textwidth}{@{}L{4.8cm}Xc@{}}
 \toprule
-\textbf{Mục tiêu đề ra} & \textbf{Bằng chứng xác minh (Mô phỏng \& Phần cứng)} & \textbf{Trạng thái} \\
+\textbf{Mục tiêu đề ra (a--f)} & \textbf{Bằng chứng xác minh (Mô phỏng, Vivado \& Phần cứng)} & \textbf{Trạng thái} \\
 \midrule
-Giao tiếp MII 100BASE-TX, MDIO \& CDC Gray FIFO & \nolinkurl{clock_interaction.rpt} đạt chuẩn, 0 lỗi CDC, \texttt{LD0\_G} sáng xanh trên kit & Hoàn thành \\
-Chồng mạng ARP / IPv4 / ICMP / UDP & XSim Test 3--5, \texttt{ping} 0\,\% mất gói, Wireshark bắt đủ khung hợp lệ & Hoàn thành \\
-Giao thức cổng 5005 + CRC-16 + ACK 20\,B & XSim Test 6a--6j, \texttt{hw\_verify.py} 21/21 PASS, 200/200 ACK, RTT trung bình 0,127\,ms & Hoàn thành \\
-PWM 20\,kHz + Dead-time + Pause 150\,ms + WDT + \texttt{BTN0} & XSim Test 7--9, Oscilloscope 25/50/75\,\%, ảnh kit \texttt{LD4..LD7}, UART 5 dòng & Hoàn thành \\
-Tài nguyên, công suất và đóng định thời & 2.121\,LUT (10,20\,\%), 1,5\,BRAM, 0,190\,W, WNS = $+0{,}944$\,ns, 0 lỗi định tuyến & Hoàn thành \\
+\textbf{(a)} Giao tiếp Ethernet MII 100BASE-TX 25\,MHz và MDIO/MDC & \texttt{mii\_mac\_rx/tx} đóng gói 6 ILOGIC / 6 OLOGIC, \texttt{mdio\_ctrl} đọc \texttt{BMSR[2]}, đèn \texttt{LD0\_G} sáng xanh lá trên kit & Hoàn thành \\
+\textbf{(b)} FIFO bất đồng bộ mã Gray giữa 3 miền xung nhịp & \texttt{u\_rx\_fifo} (1\,\texttt{RAMB36E1}), \texttt{u\_tx\_fifo} (1\,\texttt{RAMB18E1}), \nolinkurl{clock_interaction.rpt} đạt chuẩn \texttt{Clean/Timed} & Hoàn thành \\
+\textbf{(c)} Chồng mạng ARP / IPv4 / ICMP / UDP 5006 \& giao thức cổng 5005 & XSim Test 3--6j, \texttt{ping} 0\,\% mất gói (\texttt{TTL=64}), \texttt{arp -a}, Wireshark bắt đủ khung hợp lệ, \texttt{hw\_verify.py} 21/21 PASS & Hoàn thành \\
+\textbf{(d)} PWM 20\,kHz + Dead-time 2,0\,$\mu$s + Pause 150\,ms + WDT + \texttt{BTN0} & XSim Test 7a--9c, Rigol DS1102E đo $f=20{,}00$\,kHz (24,8 / 49,6 / 74,8\,\%), ảnh kit \texttt{LD4..LD7} và giao diện PC GUI & Hoàn thành \\
+\textbf{(e)} Nhật ký trạng thái UART 115.200\,bps và đèn RGB \texttt{LD0} & Tera Term (\texttt{COM17}) nhận đủ 5 bản tin \texttt{uart\_status\_tx}; \texttt{LD0\_G} báo Link UP và \texttt{LD0\_B} nhấp nháy khi thu gói & Hoàn thành \\
+\textbf{(f)} Testbench tự kiểm tra XSim, triển khai Vivado \& thực nghiệm kit & XSim 56/56 PASS (732,46\,$\mu$s); Vivado 2.121\,LUT (10,20\,\%), 1,5\,BRAM, 0,190\,W, WNS = $+0{,}944$\,ns; 200/200 ACK (RTT trung bình 0,127\,ms) & Hoàn thành \\
 \bottomrule
 \end{tabularx}
-\caption{Đối chiếu mức độ hoàn thành so với mục tiêu ban đầu}
-\label{tab:eval}
 \end{table}
 
 \subsection{Hạn chế của thiết kế hiện tại}
@@ -30,19 +32,20 @@ Tài nguyên, công suất và đóng định thời & 2.121\,LUT (10,20\,\%), 1
 \begin{enumerate}
   \item \textbf{Tham số mạng cố định lúc tổng hợp:} Địa chỉ MAC \texttt{00:0A:35:00:01:02}, địa chỉ IP \texttt{192.168.1.10} cùng hai cổng dịch vụ 5005 và 5006 đang được khai báo bằng \texttt{localparam}, chưa hỗ trợ cấp phát động DHCP hoặc thay đổi IP khi vận hành.
   \item \textbf{UDP TX Checksum đặt \texttt{0x0000}:} Dù hoàn toàn hợp lệ trong IPv4 theo RFC 768 \cite{rfc768} và giúp tối ưu độ trễ, một số tường lửa hoặc thiết bị trung gian cấu hình khắt khe có thể ưu tiên gói có UDP Checksum đầy đủ.
-  \item \textbf{Điều khiển tốc độ vòng hở:} Hệ thống hiện đặt trực tiếp chu kỳ PWM 0--100\,\%, chưa tích hợp hồi tiếp encoder để bù tải bằng vòng kín PID.
-  \item \textbf{Cảnh báo tối ưu DRC mức thấp:} Khối \texttt{DSP48E1} và con trỏ BRAM trong \texttt{async\_fifo} vẫn còn cảnh báo thông tin \texttt{DPOP-1/2} và \texttt{REQP-1839/1840} do thanh ghi ống dẫn DSP khởi tạo khác 0 và con trỏ dùng reset bất đồng bộ. Các cảnh báo này không ảnh hưởng tới hoạt động mạch và sẽ được triệt tiêu triệt để ở phiên bản kế tiếp bằng cách đặt giá trị reset về 0 cho tầng ống dẫn DSP kết hợp chuyển sang reset đồng bộ cho con trỏ BRAM.
+  \item \textbf{Chưa có cơ chế xác thực mật mã gói lệnh:} Giao thức cổng 5005 mới kiểm tra toàn vẹn dữ liệu bằng CRC-16 và lọc trùng số thứ tự \texttt{seq}, chưa tích hợp mã xác thực thông điệp mật mã (HMAC) nên chỉ phù hợp với mạng LAN điều khiển cục bộ tin cậy.
+  \item \textbf{Điều khiển đơn trục vòng hở và chưa có bảo vệ quá dòng:} Hệ thống hiện điều khiển một trục động cơ theo chu kỳ PWM 0--100\,\%, chưa tích hợp hồi tiếp encoder để bù tải vòng kín PID và chưa có cảm biến dòng bảo vệ quá tải phần cứng.
+  \item \textbf{Cảnh báo tối ưu DRC mức thấp:} Khối \texttt{DSP48E1} và con trỏ BRAM trong \texttt{async\_fifo} vẫn còn cảnh báo thông tin \texttt{DPOP-1/2} và \texttt{REQP-1839/1840} do thanh ghi ống dẫn DSP khởi tạo khác 0 và con trỏ dùng reset bất đồng bộ. Các cảnh báo này không ảnh hưởng tới hoạt động mạch trong các kịch bản thử nghiệm và sẽ được triệt tiêu triệt để ở phiên bản kế tiếp bằng cách đặt giá trị reset về 0 cho tầng ống dẫn DSP kết hợp chuyển sang reset đồng bộ cho con trỏ BRAM.
   \item \textbf{Phạm vi đo kiểm máy hiện sóng:} Thiết bị đo thực tế mới ghi nhận dạng sóng đơn kênh xung PWM 20\,kHz tại chân \texttt{JA1}; hai quá trình chuyển tiếp 2\,$\mu$s dead-time và 150\,ms nghỉ đảo chiều giữa \texttt{IN1}/\texttt{IN2} hiện mới được kiểm chứng qua dạng sóng mô phỏng XSim và quan sát trên kit, sẽ được bổ sung đo chụp đồng thời đa kênh ở bước phát triển tiếp theo.
 \end{enumerate}
 
 \subsection{Hướng phát triển}
 
 \begin{itemize}
-  \item Bổ sung khối đọc encoder cầu phương Quadrature Encoder Interface và bộ điều khiển PID dấu phẩy tĩnh trên FPGA để ổn định tốc độ góc khi tải thay đổi.
+  \item Bổ sung khối đọc encoder cầu phương Quadrature Encoder Interface và bộ điều khiển PID dấu phẩy cố định trên FPGA kết hợp cảm biến dòng để ổn định tốc độ góc và bảo vệ quá tải.
   \item Bổ sung tính tổng kiểm tra UDP chiều phát trong \texttt{eth\_tx\_builder} và mở rộng điều khiển đa trục động cơ độc lập, tận dụng phần lớn tài nguyên Artix-7 35T còn trống là gần 90\,\% LUT và 97\,\% BRAM.
   \item Lưu trữ cấu hình IP và MAC vào bộ nhớ QSPI Flash trên board, đồng thời hỗ trợ xác thực gói điều khiển HMAC-SHA256 khi mở rộng ứng dụng vào mạng công nghiệp.
 \end{itemize}
 
 \subsection{Kết luận}
 
-Đề tài đã hoàn thành toàn bộ quá trình thiết kế, mô phỏng tự động và triển khai thực nghiệm hệ thống điều khiển động cơ DC qua giao thức Ethernet/UDP trên kit FPGA Digilent Arty A7-35T. Tính đúng đắn, độ tin cậy và khả năng đáp ứng thời gian thực của kiến trúc được khẳng định nhất quán qua cả ba khâu: mô phỏng XSim đạt 56/56 phép kiểm tra, kết quả Implementation trên Vivado đạt biên dự phòng WNS = $+0{,}944$\,ns với 2.121\,LUT, 1,5\,BRAM và công suất 0,190\,W, cùng kiểm chứng thực tế trên phần cứng qua \texttt{hw\_verify.py} đạt 21/21 PASS, 200/200 ACK với RTT trung bình 0,127\,ms, phân tích gói Wireshark, giao diện PC GUI và dạng sóng PWM đo trên máy hiện sóng.
+Đề tài đã hoàn thành toàn bộ quá trình thiết kế, mô phỏng tự động và triển khai thực nghiệm hệ thống điều khiển động cơ DC JGA25-370-CE qua giao thức Ethernet/UDP trên kit FPGA Digilent Arty A7-35T. Tính đúng đắn, độ tin cậy và khả năng đáp ứng thời gian thực của kiến trúc được khẳng định nhất quán qua cả ba khâu: mô phỏng XSim đạt 56/56 bước kiểm tra (732,46\,$\mu$s), kết quả Implementation trên Vivado đạt biên dự phòng WNS = $+0{,}944$\,ns với 2.121\,LUT, 1,5\,BRAM và công suất ước tính trên chip 0,190\,W, cùng kiểm chứng thực tế trên phần cứng qua \texttt{hw\_verify.py} đạt 21/21 PASS, 200/200 ACK với RTT trung bình 0,127\,ms, phân tích gói Wireshark, giao diện PC GUI và dạng sóng PWM 20,00\,kHz đo trên máy hiện sóng Rigol DS1102E.

@@ -1,20 +1,23 @@
 % =============================================================================
 % PHẦN 3: MÔ PHỎNG VÀ KIỂM TRA
 % =============================================================================
+\clearpage
 \section{Mô phỏng và kiểm tra}
 
 \subsection{Môi trường và phương pháp kiểm thử tự động}
 
 Toàn bộ thiết kế được kiểm chứng mức RTL bằng \textbf{Vivado XSim v2025.2} với testbench tự kiểm tra toàn hệ thống \nolinkurl{sim/tb_rtl_full_system.v} đặt cờ \texttt{SIM\_FAST\_CLK=1}. Testbench kích thích trực tiếp các chân MII vật lý với xung thu/phát 25\,MHz bất đồng bộ cùng \texttt{sys\_clock} 100\,MHz, tự đóng gói khung Ethernet/ARP/IPv4/ICMP/UDP hợp lệ và lỗi, tự bắt toàn bộ khung phát từ \texttt{eth\_mii\_txd} để kiểm tra độ dài tối thiểu 64\,byte và tính đúng đắn của 4\,byte FCS CRC-32.
 
-Với bộ tham số rút gọn định thời gồm \texttt{REV\_PAUSE\_CYC = 4000}, \texttt{WDT\_CYCLES\_PER\_MS = 200} và \texttt{BTN\_DEBOUNCE\_CYC = 16}, toàn bộ 56 phép kiểm tra trong khoảng 732,46\,$\mu$s đều vượt qua với kết quả \texttt{SUMMARY: 56 PASSED, 0 FAILED} ghi trong \nolinkurl{reports/xsim_56pass.log} và tóm tắt ở Bảng~\ref{tab:xsim_summary}.
+Để rút ngắn thời lượng mô phỏng xuống dưới 1\,ms trong khi giữ nguyên logic phần cứng, testbench ghi đè các hằng số thời gian ở tầng top với hệ số rút gọn cụ thể: \texttt{REV\_PAUSE\_CYC = 4000} (rút từ 150\,ms xuống 40\,$\mu$s), \texttt{WDT\_CYCLES\_PER\_MS = 200} (tỉ lệ rút gọn $500\times$, nên ngưỡng Watchdog 100\,ms tương ứng 200\,$\mu$s mô phỏng) và \texttt{BTN\_DEBOUNCE\_CYC = 16} (0,16\,$\mu$s). Tổng số \textbf{56 bước kiểm tra tự động} (\texttt{pass\_cnt = 56}, \texttt{err\_cnt = 0}) trong 732,46\,$\mu$s bao gồm \textbf{32 kịch bản kiểm tra chức năng} (\texttt{Test 1a..10b} thuộc 10 nhóm ở Bảng~\ref{tab:xsim_summary}) cộng với \textbf{24 bước kiểm tra tự động khung phát} (xác thực chiều dài $\ge 64$\,B và mã CRC-32 FCS trên từng khung Ethernet phản hồi), ghi nhận đầy đủ trong \nolinkurl{reports/xsim_56pass.log}.
 
 \begin{table}[H]
 \centering
+\caption{Tổng hợp 56 bước kiểm tra tự động đạt trong mô phỏng XSim (732,46\,$\mu$s)}
+\label{tab:xsim_summary}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}llX@{}}
 \toprule
-\textbf{Nhóm Test} & \textbf{Thời điểm} & \textbf{Nội dung kiểm tra tự động và kết quả} \\
+\textbf{Nhóm Test} & \textbf{Thời điểm} & \textbf{Nội dung kiểm tra tự động (32 kịch bản chức năng + 24 kiểm tra khung TX)} \\
 \midrule
 Test 1a, 1b & 9\,ns & Vector chuẩn \texttt{"123456789"} cho CRC-32 (\texttt{0xCBF43926}) và CRC-16 (\texttt{0x29B1}) -- Đạt \\
 Test 2, 2b & 1,71\,$\mu$s & Nhả reset, \texttt{eth\_mii\_rst\_n = 1}, khởi động an toàn (WDT tắt, động cơ dừng) -- Đạt \\
@@ -22,51 +25,49 @@ Test 3 & 14,02\,$\mu$s & ARP Request hỏi \texttt{192.168.1.10} $\rightarrow$ A
 Test 4 & 26,42\,$\mu$s & ICMP Echo Request $\rightarrow$ ICMP Echo Reply (\texttt{Type=0}), giữ nguyên ID/Seq/Payload -- Đạt \\
 Test 5 & 38,86\,$\mu$s & Raw UDP Echo cổng 5006 phản hồi chính xác toàn bộ payload -- Đạt \\
 Test 6a--6j & 51,74--167,74\,$\mu$s & \texttt{CMD\_PING} (\texttt{ACK\_OK}), 7 mã lỗi \texttt{0x01..0x07} và cờ cho phép trùng \texttt{ALLOW\_DUP} -- Đạt \\
-Test 7a--7f & 180,66--280,34\,$\mu$s & FWD 50\,\% $\rightarrow$ đảo REV bật \texttt{stat\_reversing=1} $\rightarrow$ cập nhật \texttt{pending\_duty=75\%} $\rightarrow$ STOP -- Đạt \\
+Test 7a--7f & 180,66--280,34\,$\mu$s & FWD 50\,\% $\rightarrow$ đảo REV bật \texttt{stat\_reversing=1} $\rightarrow$ cập nhật \texttt{pending\_duty=75\,\%} $\rightarrow$ STOP -- Đạt \\
 Test 8a--8d & 293,26--581,98\,$\mu$s & Bật WDT 100\,ms $\rightarrow$ quá hạn chốt \texttt{LD7} (\texttt{ERR\_WDT\_FAULT}) $\rightarrow$ \texttt{CLEAR\_FAULT} -- Đạt \\
 Test 9a--9c & 582,48--599,18\,$\mu$s & Nhấn \texttt{BTN0} ngắt khẩn động cơ ngay lập tức, chặn \texttt{SET\_MOTOR} khi nút đang giữ -- Đạt \\
 Test 10a, 10b & 719,54--732,46\,$\mu$s & Loại bỏ gói IPv4 phân mảnh (\texttt{MF=1}), hệ thống vẫn xử lý \texttt{CMD\_PING} ổn định -- Đạt \\
 \bottomrule
 \end{tabularx}
-\caption{Tổng hợp 56 phép kiểm tra đạt trong mô phỏng XSim (732,46\,$\mu$s)}
-\label{tab:xsim_summary}
 \end{table}
 
 \subsection{Kết quả dạng sóng kiểm tra giao thức và các cơ chế an toàn}
 
-Hình~\ref{fig:sim_net_err}a xác nhận quá trình phản hồi ARP, ICMP Ping và Raw UDP Echo (Test 3--5) trong đoạn 0--62\,$\mu$s. Hình~\ref{fig:sim_net_err}b chứng minh \texttt{motor\_proto\_engine} trả đúng mã trạng thái \texttt{01..07} cho mọi kịch bản gói lỗi và chấp nhận gói trùng \texttt{seq} khi bật cờ \texttt{ALLOW\_DUP}.
+Hình~\ref{fig:sim_net_err}a xác nhận quá trình phản hồi ARP (14,02\,$\mu$s), ICMP Ping (26,42\,$\mu$s) và Raw UDP Echo (38,86\,$\mu$s) trong đoạn 0--62\,$\mu$s. Hình~\ref{fig:sim_net_err}b chứng minh trong đoạn 51,74--167,74\,$\mu$s, khối \texttt{motor\_proto\_engine} trả đúng mã trạng thái \texttt{01..07} cho mọi kịch bản gói lỗi và chấp nhận gói trùng \texttt{seq} khi bật cờ \texttt{ALLOW\_DUP}.
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}[t]{0.92\textwidth}
+\begin{subfigure}[t]{0.98\textwidth}
   \centering
   \imgbox[\textwidth]{11_vivado_wave_arp_icmp_echo.png}
-  \caption{Phản hồi ARP, ICMP Ping và UDP Echo 5006 (Test 3--5)}
+  \caption{Phản hồi ARP (14,02\,$\mu$s), ICMP Ping (26,42\,$\mu$s) và UDP Echo 5006 (38,86\,$\mu$s)}
 \end{subfigure}
 \\[6pt]
-\begin{subfigure}[t]{0.92\textwidth}
+\begin{subfigure}[t]{0.98\textwidth}
   \centering
   \imgbox[\textwidth]{12_vivado_wave_proto_errors_6a_6j.png}
-  \caption{Lọc lỗi giao thức \texttt{01..07} và cờ \texttt{ALLOW\_DUP} (Test 6a--6j)}
+  \caption{Lọc lỗi giao thức \texttt{01..07} và cờ \texttt{ALLOW\_DUP} trong đoạn 51,74--167,74\,$\mu$s (Test 6a--6j)}
 \end{subfigure}
 \caption{Dạng sóng mô phỏng XSim tầng mạng nền và kiểm tra lỗi giao thức cổng 5005}
 \label{fig:sim_net_err}
 \end{figure}
 
-Hình~\ref{fig:sim_safety}a thể hiện tình huống đảo chiều trực tiếp FWD $\rightarrow$ REV: cờ \texttt{stat\_reversing} lập tức lên 1 để ngắt cầu H trong khoảng nghỉ bảo vệ, còn lệnh REV 75\,\% gửi xen giữa chỉ cập nhật \texttt{pending\_duty} mà không phá vỡ thời gian nghỉ. Hình~\ref{fig:sim_safety}b xác nhận chu trình ngắt Watchdog làm sáng \texttt{wdt\_fault\_led = 1} với \texttt{ack\_status = 08}, phục hồi bằng \texttt{CMD\_CLEAR\_FAULT}, khóa động cơ khi giữ \texttt{btn0 = 1} và loại bỏ gói IPv4 phân mảnh có \texttt{MF = 1}. Hình~\ref{fig:sim_overview} trình bày toàn cảnh mô phỏng 732,46\,$\mu$s với kết quả \texttt{pass\_cnt = 56}, \texttt{err\_cnt = 0}.
+Hình~\ref{fig:sim_safety}a thể hiện tình huống đảo chiều trực tiếp FWD $\rightarrow$ REV trong đoạn 193,58--251,50\,$\mu$s: cờ \texttt{stat\_reversing} lập tức lên 1 để ngắt cầu H suốt khoảng nghỉ bảo vệ 40\,$\mu$s (quy đổi từ 150\,ms), còn lệnh REV 75\,\% gửi xen giữa tại 206,50\,$\mu$s chỉ cập nhật \texttt{pending\_duty} mà không phá vỡ thời gian nghỉ trước khi chuyển êm sang chiều nghịch tại 251,50\,$\mu$s. Hình~\ref{fig:sim_safety}b xác nhận chu trình ngắt Watchdog làm sáng \texttt{wdt\_fault\_led = 1} (543,26\,$\mu$s) với \texttt{ack\_status = 08} (556,14\,$\mu$s), phục hồi bằng \texttt{CMD\_CLEAR\_FAULT} (569,06\,$\mu$s), khóa động cơ khi giữ \texttt{btn0 = 1} (585,88--599,18\,$\mu$s) và loại bỏ gói IPv4 phân mảnh có \texttt{MF = 1} (719,54\,$\mu$s). Hình~\ref{fig:sim_overview} trình bày toàn cảnh mô phỏng 732,46\,$\mu$s với kết quả \texttt{pass\_cnt = 56}, \texttt{err\_cnt = 0}.
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}[t]{0.92\textwidth}
+\begin{subfigure}[t]{0.98\textwidth}
   \centering
   \imgbox[\textwidth]{13_vivado_wave_reversal_150ms_deadtime.png}
-  \caption{Nghỉ bảo vệ đảo chiều trực tiếp FWD $\leftrightarrow$ REV và cập nhật \texttt{pending\_duty}}
+  \caption{Nghỉ bảo vệ đảo chiều trực tiếp FWD $\leftrightarrow$ REV (193,58--251,50\,$\mu$s) và cập nhật \texttt{pending\_duty}}
 \end{subfigure}
 \\[6pt]
-\begin{subfigure}[t]{0.92\textwidth}
+\begin{subfigure}[t]{0.98\textwidth}
   \centering
   \imgbox[\textwidth]{14_vivado_wave_wdt_btn0_frag.png}
-  \caption{Watchdog Fault, \texttt{CLEAR\_FAULT}, nút \texttt{BTN0} và loại bỏ gói phân mảnh \texttt{MF=1}}
+  \caption{Watchdog Fault (543,26\,$\mu$s), \texttt{CLEAR\_FAULT} (569,06\,$\mu$s), nút \texttt{BTN0} (585,88\,$\mu$s) và gói \texttt{MF=1}}
 \end{subfigure}
 \caption{Dạng sóng mô phỏng XSim các cơ chế bảo vệ phần cứng}
 \label{fig:sim_safety}
@@ -74,8 +75,8 @@ Hình~\ref{fig:sim_safety}a thể hiện tình huống đảo chiều trực ti�
 
 \begin{figure}[H]
 \centering
-\imgbox[0.92\textwidth]{10_vivado_wave_full_overview.png}
-\caption{Toàn cảnh mô phỏng hệ thống trên Vivado XSim (56 PASSED, 0 FAILED)}
+\imgbox[0.98\textwidth]{10_vivado_wave_full_overview.png}
+\caption{Toàn cảnh mô phỏng hệ thống trên Vivado XSim (732,46\,$\mu$s; 56 PASSED, 0 FAILED)}
 \label{fig:sim_overview}
 \end{figure}
 
